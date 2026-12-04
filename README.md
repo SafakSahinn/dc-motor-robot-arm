@@ -258,6 +258,7 @@ Adjust the path to where you extracted the code, or browse to `simulation/5_plan
 |---|---|---|
 | Demo (above) | [`simulation/5_planning/presentation_demo.m`](simulation/5_planning/presentation_demo.m) | `presentation_demo` (writes no files) |
 | Regenerate the README animations | [`simulation/5_planning/presentation_animation.m`](simulation/5_planning/presentation_animation.m) | `presentation_animation` (≈ 1 min, overwrites files in `assets/`) |
+| Regenerate the other README figures | [`simulation/readme_figures/`](simulation/readme_figures/) | `model_screenshots`, `overlay_data` + `python overlay_plot.py`, `ident_figure`; `b1_figure` in `7_comparison/`, `mb_frames` in `simulink/` |
 | Digital twin core | [`simulation/arm_sim.m`](simulation/arm_sim.m) | `edit ../arm_sim.m` |
 | Simulink / Simscape models | [`simulation/simulink/`](simulation/simulink/) | `open('../simulink/sm_arm_model.slx')` |
 | Extended evaluation (B1–B3) | [`simulation/7_comparison/`](simulation/7_comparison/) | scripts and `*_log.txt` result logs |
@@ -279,6 +280,7 @@ dc-motor-robot-arm/
 │   ├── 5_planning/            # face estimator: ambiguous band, upper bound, estimator, robustness, demo
 │   ├── 6_esp32/               # serial protocol, processor-in-the-loop, on-board twin
 │   ├── 7_comparison/          # extended evaluation B1–B3 (patents, literature, preload, wear)
+│   ├── readme_figures/        # scripts for the remaining README figures
 │   └── simulink/              # Simulink / Simscape / Multibody models and cross-checks
 ├── firmware/                  # ESP32 C++ code (controller, observer, face estimator, protocol)
 ├── notes/                     # working notes (Turkish): framing, architecture, ESP32, test protocol, B1–B3

@@ -257,6 +257,7 @@ ve [Sonuçlar](#4-sonuçlar) bölümündeki gibi 6 grafikli bir şekil açılır
 |---|---|---|
 | Gösterim (yukarıda) | [`simulation/5_planning/presentation_demo.m`](simulation/5_planning/presentation_demo.m) | `presentation_demo` (dosya yazmaz) |
 | README animasyonlarını yeniden üret | [`simulation/5_planning/presentation_animation.m`](simulation/5_planning/presentation_animation.m) | `presentation_animation` (≈ 1 dk, `assets/` içindeki dosyaların üstüne yazar) |
+| Diğer README şekillerini yeniden üret | [`simulation/readme_figures/`](simulation/readme_figures/) | `model_screenshots`, `overlay_data` + `python overlay_plot.py`, `ident_figure`; `7_comparison/` içinde `b1_figure`, `simulink/` içinde `mb_frames` |
 | Dijital ikizin çekirdeği | [`simulation/arm_sim.m`](simulation/arm_sim.m) | `edit ../arm_sim.m` |
 | Simulink / Simscape modelleri | [`simulation/simulink/`](simulation/simulink/) | `open('../simulink/sm_arm_model.slx')` |
 | Genişletilmiş değerlendirme (B1–B3) | [`simulation/7_comparison/`](simulation/7_comparison/) | betikler ve `*_log.txt` sonuç günlükleri |
@@ -280,6 +281,7 @@ dc-motor-robot-arm/
 │   ├── 5_planning/            # yüz kestirici: belirsiz bant, üst sınır, kestirici, dayanıklılık, gösterim
 │   ├── 6_esp32/               # seri protokol, PIL, kart üstü ikiz
 │   ├── 7_comparison/          # genişletilmiş değerlendirme B1–B3 (patent, literatür, ön yük, aşınma)
+│   ├── readme_figures/        # kalan README şekillerinin betikleri
 │   └── simulink/              # Simulink / Simscape / Multibody modelleri ve karşılaştırmalar
 ├── firmware/                  # ESP32 C++ kodu (kontrolcü, gözlemci, yüz kestirici, protokol)
 ├── notes/                     # çalışma notları: çerçeve, mimari, ESP32, deney protokolü, B1–B3

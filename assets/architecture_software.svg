@@ -8,55 +8,55 @@
   <rect x="15" y="15" width="330" height="430" rx="10" fill="#f2f7fd" stroke="#2563a8"/>
   <text x="30" y="40" font-weight="600" font-size="14" fill="#2563a8">ESP32 firmware · 1 kHz</text>
   <rect x="360" y="15" width="320" height="430" rx="10" fill="#f3f9f3" stroke="#3a7d3a"/>
-  <text x="375" y="40" font-weight="600" font-size="14" fill="#3a7d3a">Bilgisayar · MATLAB · deney</text>
+  <text x="375" y="40" font-weight="600" font-size="14" fill="#3a7d3a">Computer · MATLAB · experiment</text>
   <rect x="695" y="15" width="330" height="430" rx="10" fill="#fbf6ea" stroke="#8a6d00"/>
-  <text x="710" y="40" font-weight="600" font-size="14" fill="#8a6d00">Modeller · MATLAB</text>
+  <text x="710" y="40" font-weight="600" font-size="14" fill="#8a6d00">Models · MATLAB</text>
 
   <g text-anchor="middle">
     <!-- firmware zinciri -->
     <rect x="30" y="60" width="175" height="50" rx="7" fill="#fff" stroke="#2563a8"/>
-    <text x="117" y="81" font-weight="600">Sensör okuma</text><text x="117" y="99" font-size="12">PCNT · AS5600 × 2 · INA228</text>
+    <text x="117" y="81" font-weight="600">Sensor reading</text><text x="117" y="99" font-size="12">PCNT · AS5600 × 2 · INA228</text>
     <rect x="30" y="135" width="175" height="50" rx="7" fill="#fff" stroke="#2563a8"/>
-    <text x="117" y="156" font-weight="600">Kestirim</text><text x="117" y="174" font-size="12">θ_M, θ_L, ω_M, θ_d</text>
+    <text x="117" y="156" font-weight="600">Estimation</text><text x="117" y="174" font-size="12">θ_M, θ_L, ω_M, θ_d</text>
     <rect x="30" y="210" width="175" height="50" rx="7" fill="#fff" stroke="#2563a8"/>
-    <text x="117" y="231" font-weight="600">Kontrolcü</text><text x="117" y="249" font-size="12">PID  /  P–PI (Ghaffari)</text>
+    <text x="117" y="231" font-weight="600">Controller</text><text x="117" y="249" font-size="12">PID  /  P–PI (Ghaffari)</text>
     <rect x="30" y="285" width="175" height="50" rx="7" fill="#fff" stroke="#2563a8"/>
-    <text x="117" y="306" font-weight="600">Güvenlik sınırları</text><text x="117" y="324" font-size="12">akım · açı · sıcaklık</text>
+    <text x="117" y="306" font-weight="600">Safety limits</text><text x="117" y="324" font-size="12">current · angle · temperature</text>
     <rect x="30" y="360" width="175" height="50" rx="7" fill="#fff" stroke="#2563a8"/>
-    <text x="117" y="381" font-weight="600">PWM + yön</text><text x="117" y="399" font-size="12">DRV8874'e</text>
+    <text x="117" y="381" font-weight="600">PWM + direction</text><text x="117" y="399" font-size="12">to DRV8874</text>
 
     <!-- firmware yan kutular -->
     <rect x="225" y="135" width="105" height="50" rx="7" fill="#fff" stroke="#2563a8" stroke-dasharray="5 3"/>
-    <text x="277" y="156" font-size="12" font-weight="600">Yapay</text><text x="277" y="172" font-size="12">nicemleme (L)</text>
+    <text x="277" y="156" font-size="12" font-weight="600">Artificial</text><text x="277" y="172" font-size="12">quantisation (L)</text>
     <rect x="225" y="210" width="105" height="50" rx="7" fill="#fff" stroke="#2563a8"/>
-    <text x="277" y="231" font-size="12" font-weight="600">Komut</text><text x="277" y="247" font-size="12">θ₀, kazanç, mod</text>
+    <text x="277" y="231" font-size="12" font-weight="600">Command</text><text x="277" y="247" font-size="12">θ₀, gain, mode</text>
     <rect x="225" y="285" width="105" height="50" rx="7" fill="#fff" stroke="#2563a8"/>
-    <text x="277" y="306" font-size="12" font-weight="600">Kayıt paketi</text><text x="277" y="322" font-size="12">zaman damgalı</text>
+    <text x="277" y="306" font-size="12" font-weight="600">Log packet</text><text x="277" y="322" font-size="12">time-stamped</text>
 
     <!-- bilgisayar -->
     <rect x="380" y="60" width="280" height="50" rx="7" fill="#fff" stroke="#3a7d3a"/>
-    <text x="520" y="81" font-weight="600">Tarama betiği</text><text x="520" y="99" font-size="12">kurulum × θ₀ × kazanç × tekrar (≈ 1080 deney)</text>
+    <text x="520" y="81" font-weight="600">Sweep script</text><text x="520" y="99" font-size="12">setup × θ₀ × gain × repeat (≈ 1080 runs)</text>
     <rect x="380" y="210" width="280" height="50" rx="7" fill="#fff" stroke="#3a7d3a"/>
-    <text x="520" y="231" font-weight="600">Ham kayıt + meta veri</text><text x="520" y="249" font-size="12">kurulum, kazanç, θ₀, sıcaklık, sürüm</text>
+    <text x="520" y="231" font-weight="600">Raw log + metadata</text><text x="520" y="249" font-size="12">setup, gain, θ₀, temperature, version</text>
     <rect x="380" y="285" width="280" height="50" rx="7" fill="#fff" stroke="#3a7d3a"/>
-    <text x="520" y="306" font-weight="600">Sınıflama (son 5 s)</text><text x="520" y="324" font-size="12">sönümlü · LC tek/çift kenarlı · kararsız</text>
+    <text x="520" y="306" font-weight="600">Classification (last 5 s)</text><text x="520" y="324" font-size="12">damped · LC one/two-sided · unstable</text>
     <rect x="380" y="360" width="280" height="50" rx="7" fill="#fff" stroke="#3a7d3a"/>
-    <text x="520" y="381" font-weight="600">Deneysel harita ve sınır</text><text x="520" y="399" font-size="12">θ₀ × kazanç  ·  γ × ρ</text>
+    <text x="520" y="381" font-weight="600">Experimental map and boundary</text><text x="520" y="399" font-size="12">θ₀ × gain  ·  γ × ρ</text>
 
     <!-- modeller -->
     <rect x="740" y="60" width="270" height="50" rx="7" fill="#fff" stroke="#8a6d00"/>
-    <text x="875" y="81" font-weight="600">Sistem tanılama</text><text x="875" y="99" font-size="12">R, k_t, J_M, b, F_C, K_s, 2r, ölü bant</text>
+    <text x="875" y="81" font-weight="600">System identification</text><text x="875" y="99" font-size="12">R, k_t, J_M, b, F_C, K_s, 2r, dead band</text>
     <rect x="740" y="210" width="270" height="50" rx="7" fill="#fff" stroke="#8a6d00"/>
-    <text x="875" y="231" font-weight="600">Sayısal benzetim</text><text x="875" y="249" font-size="12">iki kütle + boşluk + yerçekimi + sürtünme</text>
+    <text x="875" y="231" font-weight="600">Numerical simulation</text><text x="875" y="249" font-size="12">two inertias + backlash + gravity + friction</text>
     <rect x="740" y="285" width="270" height="50" rx="7" fill="#fff" stroke="#8a6d00"/>
-    <text x="875" y="306" font-weight="600">Simetrik DF (Ghaffari 2013)</text><text x="875" y="324" font-size="12">yerçekimsiz referans öngörü</text>
+    <text x="875" y="306" font-weight="600">Symmetric DF (Ghaffari 2013)</text><text x="875" y="324" font-size="12">gravity-free reference prediction</text>
     <rect x="740" y="360" width="270" height="50" rx="7" fill="#fff8e1" stroke="#8a6d00" stroke-width="2"/>
-    <text x="875" y="381" font-weight="600">İki girişli DF (önerilen)</text><text x="875" y="399" font-size="12">tek yönlü, açıya bağlı ön yük</text>
+    <text x="875" y="381" font-weight="600">Two-input DF (proposed)</text><text x="875" y="399" font-size="12">one-sided, angle-dependent preload</text>
 
     <!-- karşılaştırma -->
     <rect x="380" y="490" width="630" height="60" rx="8" fill="#efe9f8" stroke="#6a4c9c" stroke-width="2"/>
-    <text x="695" y="515" font-weight="600" font-size="14">Karşılaştırma (başarı ölçütleri B1–B7)</text>
-    <text x="695" y="536" font-size="12">kritik kazanç ve açı sınırı hatası · LC frekansı ve genliği · kurulumlar arası dağılım · kaynak ayrıştırma</text>
+    <text x="695" y="515" font-weight="600" font-size="14">Comparison (success criteria B1–B7)</text>
+    <text x="695" y="536" font-size="12">critical gain and angle boundary error · LC frequency and amplitude · spread across setups · source separation</text>
   </g>
 
   <!-- firmware okları -->
@@ -89,10 +89,10 @@
     <path d="M760,335 L760,350 L700,350 L700,488" marker-end="url(#ok)"/>
   </g>
   <g font-size="11" fill="#444">
-    <text x="292" y="203">komut</text>
+    <text x="292" y="203">command</text>
     <text x="333" y="303">USB</text>
-    <text x="732" y="165">tanılama verisi</text>
+    <text x="732" y="165">identification data</text>
   </g>
 
-  <text x="15" y="585" font-size="12" fill="#333">Firmware'deki "geri besleme kaynağı" ve "yerçekimi ileri beslemesi" seçenekleri, uzantı (O, açıya göre geri besleme harmanlama) için hazır tutulur.</text>
+  <text x="15" y="585" font-size="12" fill="#333">The firmware's "feedback source" and "gravity feedforward" options are kept ready for the extension (O, angle-dependent feedback blending).</text>
 </svg>

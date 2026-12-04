@@ -12,15 +12,15 @@ text{font-family:Consolas,"DejaVu Sans Mono","Courier New",monospace;fill:#18231
 </style>
 <rect x="0" y="0" width="470" height="230" fill="#ffffff"/>
 <line class="w" x1="30" y1="120" x2="410" y2="120"/><line class="w" x1="215" y1="20" x2="215" y2="215"/>
-      <text class="t-sm" x="404" y="138" text-anchor="end">açı farkı</text>
-      <text class="t-sm" x="222" y="30">dişli torku</text>
+      <text class="t-sm" x="404" y="138" text-anchor="end">angle difference</text>
+      <text class="t-sm" x="222" y="30">gear torque</text>
       <polyline points="40,215 165,120 265,120 390,25" fill="none" stroke="#2a78d6" stroke-width="2.4"/>
       <rect x="165" y="112" width="100" height="16" fill="#f8eddc" opacity=".9"/>
-      <text class="t-sm" x="215" y="150" text-anchor="middle">ölü bölge (boşluk)</text>
+      <text class="t-sm" x="215" y="150" text-anchor="middle">dead zone (backlash)</text>
       <circle cx="215" cy="120" r="6" fill="#9a5b12"/>
       <text class="t-sm" x="34" y="86" style="fill:#9a5b12">0° / 180°:</text>
-      <text class="t-sm" x="34" y="100" style="fill:#9a5b12">ön gerilim yok</text>
+      <text class="t-sm" x="34" y="100" style="fill:#9a5b12">no preload</text>
       <circle cx="335" cy="67" r="6" fill="#2d6a5a"/>
-      <text class="t-sm" x="345" y="94" style="fill:#2d6a5a">90°: τ_g ile</text>
-      <text class="t-sm" x="345" y="108" style="fill:#2d6a5a">ön gerilimli</text>
+      <text class="t-sm" x="345" y="94" style="fill:#2d6a5a">90°: preloaded</text>
+      <text class="t-sm" x="345" y="108" style="fill:#2d6a5a">by τ_g</text>
 </svg>

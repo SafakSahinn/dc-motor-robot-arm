@@ -1,7 +1,7 @@
 \documentclass[border=8pt,varwidth=16cm]{standalone}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[turkish,shorthands=:!]{babel}
+\usepackage[english]{babel}
 \usepackage{lmodern}
 \usepackage{amsmath}
 \usepackage{tikz}
@@ -20,17 +20,17 @@
   \node[font=\footnotesize, align=left] at (3.1,1.5) {$+$\\[-1pt]$K\dot\theta$\\[-1pt]$-$};
 \end{circuitikz}
 
-\small (a) elektrik kısmı
+\small (a) electrical part
 \end{minipage}%
 \hfill
 \begin{minipage}{0.52\linewidth}
 \centering
 \begin{tikzpicture}[thick, >=Stealth]
-  \draw[dashed, gray] (0,0) -- (0,-2.6) node[below, font=\footnotesize]{$\theta = 0$ (dik aşağı)};
+  \draw[dashed, gray] (0,0) -- (0,-2.6) node[below, font=\footnotesize]{$\theta = 0$ (straight down)};
   \draw[line width=2.2pt] (0,0) -- ({2.4*sin(60)},{-2.4*cos(60)})
         node[midway, above right=-1pt, font=\small]{$\ell$};
   \fill[gray!50, draw=black] (0,0) circle (0.42);
-  \node[font=\footnotesize, right] at (0.45,0.3) {motor mili};
+  \node[font=\footnotesize, right] at (0.45,0.3) {motor shaft};
   \fill ({2.4*sin(60)},{-2.4*cos(60)}) circle (0.17)
         node[above right=1pt]{$m$};
   \draw[->] ({2.4*sin(60)},{-2.4*cos(60)-0.2}) -- ++(0,-1.0) node[below]{$mg$};
@@ -40,7 +40,7 @@
   \node[blue, left] at (180:0.85) {$K i$};
 \end{tikzpicture}
 
-\small (b) mekanik kısım (motor mili + kol)
+\small (b) mechanical part (motor shaft + arm)
 \end{minipage}
 \end{minipage}
 \end{document}
