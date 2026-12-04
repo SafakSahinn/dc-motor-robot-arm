@@ -8,7 +8,7 @@ function mb_animation(hucre, cikis, kapat)
 % (fonksiyon içinde pause ile beklemek işe yaramıyor, moov bölümü yazılmıyor). Bu yüzden fonksiyon
 % videoyu başlatıp döner, bir zamanlayıcı dosya okunabilir olunca kareleri çıkarır (ve kapat = true ise
 % MATLAB'ı kapatır).
-% Çıktılar (cikis, varsayılan rapor/img): mb_animation.mp4, mb_me_frames.png
+% Çıktılar (cikis, varsayılan assets): mb_animation.mp4, mb_me_frames.png
 if nargin < 1 || isempty(hucre), hucre = 5; end
 kok = fileparts(mfilename('fullpath'));
 if nargin < 2 || isempty(cikis), cikis = fullfile(fileparts(fileparts(kok)), 'assets'); end

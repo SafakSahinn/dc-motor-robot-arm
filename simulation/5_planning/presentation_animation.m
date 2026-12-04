@@ -2,7 +2,7 @@ function presentation_animation(cikis)
 % PRESENTATION_ANIMATION  README ve sunum için görseller üretir (presentation_demo.m'nin benzetimiyle).
 %   results_42scenarios.png : presentation_demo'nun 6 grafikli şekli
 %   face_estimator.gif   : kol 180°'de, iki yöntem yan yana (sapma 10x büyütülmüş) + zaman ekseni
-%   backlash_oscillation.gif : 3B fiziksel modelde boşluk salınımı (rapor/img/mb_animation.mp4'ten)
+%   backlash_oscillation.gif : 3B fiziksel modelde boşluk salınımı (assets/mb_animation.mp4'ten)
 % cikis varsayılan: <repo>/assets. arm_sim.m'ye dokunmaz.
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 if nargin < 1, cikis = fullfile(kok, 'assets'); end
