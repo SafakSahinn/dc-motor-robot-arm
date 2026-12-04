@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dişli DC Motorlu Robot Kolda Sensörsüz Boşluk Yüzü Kestirimi</title>
+<meta name="description" content="Tamamlanmış benzetim çalışması: dişli DC motorlu bir kolun 180°'de boşluğun hangi yüzüne yaslandığını yalnız motor akımı ve motor açısıyla kestirme. MATLAB/Simulink/Simscape dijital ikizi ve ESP32 PIL.">
+<link rel="alternate" hreflang="en" href="../">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<script defer src="../site.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand">Boşluk yüzü kestirimi</span>
+  <span class="spacer"></span>
+  <span class="lang"><a href="../" hreflang="en">English</a> · <strong>Türkçe</strong></span>
+  <a class="gh" href="https://github.com/SafakSahinn/dc-motor-robot-arm">GitHub deposu</a>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="İçindekiler">
+  <div class="toc-title">İçindekiler</div>
+  <ol>
+    <li><a href="#ozet">Özet</a></li>
+    <li><a href="#problem">1. Problem</a></li>
+    <li><a href="#arka-plan">2. Literatür ve patentler</a></li>
+    <li><a href="#yontem">3. Yöntem</a></li>
+    <li><a href="#sonuclar">4. Sonuçlar</a></li>
+    <li><a href="#genisletilmis">5. Genişletilmiş değerlendirme</a>
+      <ol>
+        <li><a href="#b1">B1 · patent kuralları</a></li>
+        <li><a href="#b2">B2 · mekanik ön yük</a></li>
+        <li><a href="#aciklar">Açıklar ve θ* araması</a></li>
+        <li><a href="#b1l">B1-L · akademik yöntemler</a></li>
+        <li><a href="#b1m">B1-M · model dışı etkiler</a></li>
+        <li><a href="#b1g">B1-G · net torku sıfıra yakın</a></li>
+        <li><a href="#b3">B3 · aşınma izleme</a></li>
+      </ol>
+    </li>
+    <li><a href="#ikiz">6. Dijital ikiz</a></li>
+    <li><a href="#esp32">7. ESP32 gerçeklemesi</a></li>
+    <li><a href="#donanim">8. Donanım planı (kurulmadı)</a></li>
+    <li><a href="#sinirlar">9. Sınırlar ve açık kalanlar</a></li>
+    <li><a href="#calistir">10. Kendin çalıştır</a></li>
+    <li><a href="#depo">11. Depo ve çalışma notları</a></li>
+    <li><a href="#ek">Ek: temel model</a></li>
+    <li><a href="#kaynaklar">Kaynaklar</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="ozet">
+<h1>Dişli DC Motorlu Robot Kolda Sensörsüz Boşluk Yüzü Kestirimi</h1>
+<p class="subtitle">Tamamlanmış bir benzetim çalışması: MATLAB, Simulink ve Simscape dijital ikizi ile ESP32 kartında adım kilitli (PIL) koşular.</p>
+
+<p class="lead">Tek eklemli bir kol dik yukarıyı gösterdiğinde (≈ 180°) yerçekimi dişlileri birbirine bastırmayı bırakır; kolun dişli boşluğunun hangi yüzüne yaslandığı belirsizleşir. Bu projede bu yüzü <strong>kola sensör koymadan, yalnız motor akımı ve motor açısıyla</strong> kestiren bir algoritma tasarlandı. Dijital ikizde 42 senaryonun hepsinde başarılı (akımın işaretine bakan basit kural 42'de 20), algoritma ESP32'de de çalışıyor.</p>
+
+<figure>
+  <img src="../img/face_estimator.gif" width="720" alt="Kol 180 derecede: basit yöntem yanlış yüze düşüp 3 derece sapıyor, yüz kestirici hedefte kalıyor">
+  <figcaption>Kol 180°'de, iki yöntem aynı koşulda. Kırmızı: akımın işaretine bakan basit yöntem, 4,8 s'de yanlış yüze karar verip ≈ 3° sapıyor. Mavi: yüz kestirici hedefte kalıyor. Sapma çizimde 10 kat büyütüldü.</figcaption>
+</figure>
+
+<div class="callout status">
+  <span class="label">Durum: benzetim çalışması olarak tamamlandı (Ekim–Kasım 2026)</span>
+  <p>Bütün sonuçlar dijital ikizden (MATLAB, Simulink, Simscape) ve ESP32 kartındaki adım kilitli (PIL) benzetimden. <strong>Fiziksel düzenek kurulmadı, gerçek dişlide deney yapılmadı.</strong> Ne elde edildiği, yöntemin nerede işe yaramadığı ve neyin açık kaldığı: <a href="#sinirlar">Sınırlar ve açık kalanlar</a>.</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="v">42 / 42</div><div class="k">180° çevresindeki senaryoların hepsi başarılı (basit yöntem: 42'de 20)</div></div>
+  <div class="stat"><div class="v">3° → 0,2°</div><div class="k">kol yanlış yüzde kaldığında kalıcı hata</div></div>
+  <div class="stat"><div class="v">0 / 114</div><div class="k">açı × kazanç taramasında boşluk salınımı (motor tarafı döngü)</div></div>
+  <div class="stat"><div class="v">4 µs</div><div class="k">algoritmanın ESP32'de bir adımı (1 kHz döngü)</div></div>
+</div>
+
+<dl class="facts">
+  <dt>Araçlar</dt><dd>MATLAB R2026b, Simulink, Simscape (Multibody, Electrical), ESP32 (C++, PlatformIO)</dd>
+  <dt>Dene</dt><dd>tek komut, <code>presentation_demo</code> (bkz. <a href="#calistir">Kendin çalıştır</a>)</dd>
+  <dt>Modellenen düzenek</dt><dd>12 V 1:30 dişli motor, 15 cm kol, ≈ 3° boşluk, motor arka milinde AS5600, INA228 akım ölçer, DRV8874 sürücü, 1 kHz'te ESP32</dd>
+  <dt>Kaynak</dt><dd><a href="https://github.com/SafakSahinn/dc-motor-robot-arm">github.com/SafakSahinn/dc-motor-robot-arm</a> (kod, modeller, günlükler ve bütün çalışma notları)</dd>
+</dl>
+
+<p class="muted small">Bu site depodaki BENIOKU'nun genişletilmiş hâli. <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/notes"><code>notes/</code></a> klasöründeki çalışma notlarından ara sonuçları, parametre değerlerini ve tasarım kararlarını ekliyor. Bütün sayılar bu notlardan ve sonuç günlüklerinden alındı.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="problem">
+<h2><span class="num">1</span>Problem</h2>
+
+<h3>Ölü bölge olarak boşluk, ön gerilim olarak yerçekimi</h3>
+<p>Motor ile kol arasındaki dişlide ≈ 3° boşluk var (yarı genişlik \(r = 1.5^\circ\)). Motor yön değiştirdiğinde dişli bu boşluk kadar boşta döner, kol o sırada motoru izlemez. Bu bir <strong>ölü bölge</strong> doğrusalsızlığıdır.</p>
+<p>Kol düşey düzlemde döndüğü için yerçekimi torku \(mg\ell\sin\theta\) dişliyi sürekli bir yüze bastırır, yani doğal bir <strong>ön gerilim</strong> gibi davranır (AB sınıfı kuvvetlendiricide geçiş bozulmasını gideren ön gerilim gibi):</p>
+<ul>
+  <li><strong>90° (kol yatay):</strong> ön gerilim en büyük, kolun hangi yüzde durduğu belli.</li>
+  <li><strong>180° (kol dik yukarı):</strong> ön gerilim sıfır. Kol boşluğun iki ucundan birinde olabilir. Kontrolcü yanlış yüzü varsayarsa kol hedeften <strong>≈ 3°</strong> sapar.</li>
+</ul>
+<figure class="narrow">
+  <img src="../img/dead_zone.svg" width="470" alt="Dişlinin aktarım karakteristiği: ölü bölge ve ön gerilim">
+  <figcaption>Dişlinin aktarım karakteristiği. Yerçekimi çalışma noktasını ölü bölgeden çıkarır (90°); 0° ve 180°'de çalışma noktası ölü bölgenin ortasında kalır.</figcaption>
+</figure>
+<p>Açı tanımı her yerde aynı: 0° kol sarkık, 90° yatay, 180° dik yukarı. Model iki eylemsizlikten oluşuyor (motor rotoru \(J_M\), \(N\) oranıyla kol tarafına indirgenmiş, ve kol \(J_L\)); aralarında \(2r\) boşluklu, \(K_s\) sertlikli bir dişli yayı var.</p>
+
+<div class="tw"><table>
+<tr><th>Büyüklük (her yerde kullanılan "D" düzeneği)</th><th>Değer</th></tr>
+<tr><td>Dişli oranı \(N\)</td><td>30</td></tr>
+<tr><td>Kol</td><td>15 cm, 20 g çubuk; uç kütlesi \(J_L = J_M\) olacak biçimde seçildi</td></tr>
+<tr><td>Yerçekimi torku genliği \(mg\ell\)</td><td>0,240 N·m</td></tr>
+<tr><td>Boşluğun yarısı \(r\)</td><td>1,5° (boşluk ≈ 3°)</td></tr>
+<tr><td>Dişli sertliği \(K_s\)</td><td>10 N·m/rad</td></tr>
+<tr><td>Coulomb / statik sürtünme \(F_c\) / \(F_s\) (kol tarafı)</td><td>0,04 / 0,06 N·m</td></tr>
+<tr><td>Motor tork sınırı (kol tarafı)</td><td>0,49 N·m</td></tr>
+<tr><td>Kontrolcü</td><td>P–PI (Ghaffari yapısı), varsayılan \(r_{gs} = 0.5\), 1 kHz</td></tr>
+</table></div>
+<p class="tcap">Parametreler <code>simulation/setup_options.m</code> ve çalışma notlarından.</p>
+
+<h3>İlk adım: döngüyü motor tarafından kapatmak</h3>
+<p>Kontrolcünün ilk sürümü kol açısını geri besliyordu. Boşluk döngünün içinde kalınca kendiliğinden salınımlar (limit çevrimleri) doğuyor; çalışmanın ilk çerçevesi de buydu. Konum döngüsü motor tarafına alınınca (kontrolcü yalnız \(\varphi/N\)'yi görüyor) bu salınımlar kayboluyor, yerine boşluk büyüklüğünde bir kalıcı hata çıkıyor. P–PI, 0–180° × \(r_{gs}\) 0,20–0,70, başlangıç sapması 1°:</p>
+<div class="tw"><table>
+<tr><th>Konum kaynağı</th><th>Salınan hücre</th><th>Kolun kalıcı hatası</th></tr>
+<tr><td>Kol (eski, ideal)</td><td class="n">10 / 114 (hepsi 0° ve 180°'de)</td><td>≈ 0 (en çok 0,27°)</td></tr>
+<tr><td>Motor (ideal)</td><td class="n">0 / 114</td><td>ortalama 2,25°, en çok 2,89° (90°'de)</td></tr>
+<tr><td>Motor (0,27° nicemli enkoder)</td><td class="n">3 / 114</td><td>ortalama 2,16°, en çok 2,88°</td></tr>
+</table></div>
+<details>
+<summary>Boşluğun etkisi, 3B fiziksel modelde (animasyon)</summary>
+<figure class="mid">
+  <img src="../img/backlash_oscillation.gif" width="560" alt="Simscape Multibody modelinde boşluk salınımı" loading="lazy">
+  <figcaption>Simscape Multibody modeli, kol 90°'de: kontrolcü kol açısını geri beslerse boşluk sürekli bir salınım üretiyor (çevrim ≈ 142 ms). Döngü motor tarafından kapatılınca bu salınım kayboluyor; geriye 180°'deki yüz belirsizliği kalıyor.</figcaption>
+</figure>
+</details>
+
+<h3>İkinci adım: ofset tablosu hatayı gideriyor, 180° dışında</h3>
+<p>Kalıcı hata öngörülebilir: boşluğun yarısı artı dişli sapması. Bu yüzden motor şu açıya gönderiliyor:</p>
+<div class="math-block">$$\varphi_{ref} = \theta_{ref} + s\cdot r + \frac{mg\ell\sin\theta_{ref}}{K_s}, \qquad s = \pm 1 \text{ (temas yüzü)}$$</div>
+<p>Burada \(s = \operatorname{sign}(\sin\theta_{ref})\). Bu bilinen bir yöntem (Neubauer 2015). 0–180° × \(r_{gs}\) 0,3/0,5/0,7 (63 hücre) içinde hiçbiri salınmıyor:</p>
+<div class="tw"><table>
+<tr><th>Tablo</th><th>10–170° kalıcı hata (ortalama / en çok)</th><th>180°</th></tr>
+<tr><td>Ofset yok</td><td>2,43° / 2,88°</td><td>−1,54°</td></tr>
+<tr><td>Tam model, ideal enkoder</td><td>0,000° / 0,000°</td><td><strong>+3,07°</strong></td></tr>
+<tr><td>Tam model, 0,27° enkoder</td><td>0,13° / 0,27° (bir enkoder adımı)</td><td>+3,21°</td></tr>
+<tr><td>\(r\) %20 yanlış</td><td>0,30° / 0,31° (hata ≈ Δr, sabit)</td><td>+3,38° ya da −0,31°</td></tr>
+<tr><td>\(K_s\) %20 yanlış</td><td>0,15–0,23° / 0,23–0,34° (en büyüğü 90°'de)</td><td>+3,07°</td></tr>
+</table></div>
+<p><strong>Açık kalan tek nokta 180°.</strong> Ön gerilim sıfır; kolun hangi yüze devrileceğini dinamik belirliyor. Tablo yanlış yüzü varsayınca hata \(2r \approx 3^\circ\) oluyor, yani ofsetsiz durumdan bile kötü.</p>
+
+<h3>Belirsiz bant ve akım işaretinin neden kör olduğu</h3>
+<p>Sürtünmeli ikizde (\(F_c\) 0,04, \(F_s\) 0,06 N·m), 170–180° arası 0,25° adımla, altı koşu türü:</p>
+<ul>
+  <li><strong>Yanlış yüz yalnız 180°'nin 1°'si içinde çıkıyor</strong> (yukarıdan yaklaşırken 179°'den, aşağıdan yaklaşırken 179,5–180°'den itibaren), hata ≈ \(2r\) ≈ 3,1–3,4°. 179°'nin altında yerçekimi kolu her zaman doğru yüze yaslıyor, yüz hedeften belli. Kestirimin gerektiği bant \(|\theta - 180^\circ| \le 1^\circ\).</li>
+  <li><strong>Bu bantta duran motorun akım işareti kör.</strong> Dururken \(u = \tau_s + \tau_f\) ve \(|\tau_f| \le F_s\); \(\operatorname{sign}(u)\) yüzü ancak \(mg\ell|\sin\theta| > F_s\) iken kesin söyler: analitik kör bant ±14,5°. ±1° bantta kolu bir yüzde tutan tork ≤ 0,004 N·m, yani \(F_c\)'nin onda biri. Edilgen kestirim ("akımın işaretine bak") bu düzenekte işe yaramaz.</li>
+  <li><strong>Ama devrilme olayı motor tarafında iz bırakıyor.</strong> Kol boşluğu geçip karşı yüze çarptığında dişli torku −0,07 N·m'ye iniyor (\(F_c\)'den büyük), motor torku 30 ms içinde +0,046'dan −0,026 N·m'ye dönüyor. Duran işaret kör ama <em>çarpma</em> gözlenebilir. Yöntemin çıkış noktası bu.</li>
+</ul>
+
+<h3>Tam 180° tutulamıyor, yüz kusursuz bilinse bile</h3>
+<p>Ofsetin ikizin <em>gerçek</em> temas yüzünü kullandığı bir üst sınır koşusu, 180° hedefinin kendisinin bir anahtarlama yüzeyi olduğunu gösterdi: integratör kolu 180°'nin ötesine itiyor, yerçekimi yön değiştiriyor, kol boşluğu geçip karşı yüze düşüyor, yüz değişiyor, ofset \(2r\) sıçrıyor ve döngü yineleniyor (~4 s'lik yavaş bir avlanma, ≈ 3,5°'ye kadar). 179–179,5° ve 180,5–181°'de gerçek yüz hatayı ≈ 3,2°'den ≤ 0,36°'ye indiriyor; ±0,25° içinde sonuç güvenilmez. Buradan <strong>hedef kaydırma kuralı</strong> çıktı: \(|\theta_{ref} - 180^\circ| &lt; 0.5^\circ\) olan bir istek, kolun geldiği tarafa göre 179,5° ya da 180,5°'ye kaydırılıyor. Aynı koşu, sürtünmesiz dişlide yüzün basamakla değiştirilmesinin kendi röle benzeri salınımını ürettiğini de gösterdi (~2 Hz, ±3°); bu yüzden ofsetteki yüz değişimi rampa olmalı.</p>
+
+<div class="callout">
+  <span class="label">Her yerde kullanılan başarı ölçütleri</span>
+  <ul>
+    <li><strong>H7:</strong> son 1 s ortalama |hata| ≤ 0,5° (kaydırılmış hedefe göre), son 1 s en büyük |hata| ≤ 1°, son yüz doğru.</li>
+    <li><strong>B12:</strong> her senaryoda son yüz doğru (son 1 s'deki temas örneklerinin çoğunluğu).</li>
+    <li><strong>B13:</strong> yoklama ve ardından gelen 0,3 s boyunca kolun en büyük hareketi ≤ 0,5°.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="arka-plan">
+<h2><span class="num">2</span>Arka plan: literatür ve patentler</h2>
+<p>Yaklaşık 50 makalenin tam metni okundu (IEEE Xplore, Web of Science, OpenAlex, Semantic Scholar, arXiv), yaklaşık 50 patent incelendi (Google Patents, Espacenet; İngilizce, Çince ve Japonca sorgular). Her kaynağa düşülen notlar: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/literature/reading_notes.md"><code>literature/reading_notes.md</code></a>; patent ve ileri atıf taraması: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/literature/expansion_2026-11-21.md"><code>literature/expansion_2026-11-21.md</code></a>.</p>
+<figure class="mid">
+  <img src="../img/literature_groups.svg" width="660" alt="Literatürdeki dört grup ve bu çalışmanın yeri" loading="lazy">
+  <figcaption>Önceki çalışmaların dört grubu ve bu projenin yeri.</figcaption>
+</figure>
+<div class="tw"><table>
+<tr><th>Grup</th><th>Ne yapıyor</th><th>Eksik kalan</th></tr>
+<tr><td><strong>1 · Salınımı inceleyenler</strong>: Ghaffari 2013 (TMECH), Kollár–Stépán 2002 (CDC)</td><td>Ön yükün salınımı önlediğini; ters sarkaçta (180°) boşluğun salınım ürettiğini gösteriyor</td><td>Sorunu tarif ediyor, çözmüyor</td></tr>
+<tr><td><strong>2 · Gözlemciyle telafi</strong>: DOB / ESO çalışmaları (Wang 2024, Horng 2006)</td><td>Boşluğu bozucu gözlemcisiyle telafi ediyor</td><td>Yerçekimi yok</td></tr>
+<tr><td><strong>3 · Motor sinyaliyle ölçüm</strong>: Gebler–Holtz 1998 (IECON), Ruderman–Iwasaki 2016 (TIE), Giovannitti 2022 (JIM)</td><td>Kola sensör koymadan, tork darbesiyle ya da gözlemciyle boşluğu / dişli torkunu kestiriyor</td><td>Kolun hangi yüzde durduğunu kestirmiyor</td></tr>
+<tr><td><strong>4 · Kalıcı hatayı düzeltme</strong>: Neubauer 2015 (Mech. Sci.)</td><td>Motor torkunun işaretinden yüzü seçip hedefe ofset ekliyor</td><td>Tork = 0 iken (tam 180°'de) tanımsız</td></tr>
+</table></div>
+
+<h3>Patentler</h3>
+<p>Sanayi yüz sorusunu ya donanımla çözüyor (yaylı ya da makas dişli, ikinci motor, çıkış tarafında enkoder) ya da yüzü komuttan <em>varsayan</em> kurallarla:</p>
+<ul>
+  <li><strong>Toyoda 1993</strong> (JPH07200018A): yerçekimi torkunun işareti, değilse hareket yönü.</li>
+  <li><strong>Lenze 2019</strong> (US12259034B2): tork sıfır geçişlerini histerezisle sayma.</li>
+  <li><strong>Panasonic 2024 başvurusu</strong> (WO2026074901A1): yerçekimi küçükken yüzü hız yönünden alma.</li>
+  <li>Ayrıca incelenenler: Comau US11602838B2, KUKA DE102017211549A1.</li>
+</ul>
+<p>Hiçbiri yüzü çalışma sırasında, yalnız motor sinyalleriyle kestirmiyor. Bu üç kural türü <a href="#b1">B1</a>'de yeniden kurulup karşılaştırıldı.</p>
+
+<h3>Açık ve katkı</h3>
+<p>Yerçekimi torku sıfırken temas yüzünü <strong>kola sensör koymadan, yalnız motor akımı ve motor açısıyla</strong> bulan bir çalışma bulunamadı. Yeni bir parça icat edilmedi: 3. gruptan tork gözlemcisi ve küçük tork darbesi fikri, 4. grubun kuralının çalışmadığı noktaya uygulandı.</p>
+<div class="tw"><table>
+<tr><th>Parça</th><th>Literatürde</th><th>Bu projede</th></tr>
+<tr><td>Motor tarafı döngü + açıya göre ofset tablosu</td><td>Biliniyor (Neubauer 2015)</td><td>Temel olarak kullanılıyor</td></tr>
+<tr class="hl"><td>180°'de yüz kestirimi, yalnız motor sinyalleriyle</td><td>Bulunamadı</td><td>Ana katkı</td></tr>
+<tr><td>Boşluk ve dişli sertliğinin çevrim içi tanılanması</td><td>Kısmen yapılmış (Giovannitti 2022)</td><td>Kapsam dışı, bir kez ölçülüyor</td></tr>
+</table></div>
+<details>
+<summary>Çalışma boyunca çerçeve nasıl değişti</summary>
+<p>Çalışma (Ekim 2026) bir <em>çözümleme</em> sorusu olarak başladı: açıya bağlı boşluk limit çevrimi sınırını tanımlama fonksiyonu ve dijital ikizle öngörmek. Danışmanla yapılan değerlendirmede (5 Kasım 2026) ağırlık <em>tasarıma</em> kaydı: önce açıya göre ayarlanan kazançlar, motor tarafı döngü salınımı tamamen kaldırınca da 180°'deki yüz belirsizliği. Son çerçeve olarak kalan karar: temel = motor tarafı döngü + ofset tablosu (bilinen, atıflı); ana katkı = yerçekimi torku sıfırken yalnız motor sinyalleriyle yüz kestirimi; \(r\) ve \(K_s\)'nin çevrim içi tanılanması kapsam dışı (bilinen bir yöntemle bir kez ölçülüyor). Her adımın gerekçesi, arşivlenen seçenekler ve literatür denetimi <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/framing.tr.md"><code>notes/framing.tr.md</code></a> içinde.</p>
+</details>
+</section>
+
+<!-- ============================================================ -->
+<section id="yontem">
+<h2><span class="num">3</span>Yöntem</h2>
+<figure>
+  <img src="../img/solution_block.svg" width="900" alt="Blok şema: ofset tablosu, kontrolcü, sürücü, motor, dişli boşluğu, kol; yüz kestirici motor sinyallerinden yüzü kestirip ofset tablosuna veriyor" loading="lazy">
+  <figcaption>Yeşil blok katkı (yüz kestirici). Turuncu blok sorunun kaynağı. Kol açısı sensörü (kesik çizgi) kontrol döngüsünde yok, yalnız doğrulama için.</figcaption>
+</figure>
+<p>Motorun gideceği açı: \(\varphi_{ref} = \theta_{ref} + s \cdot r + mg\ell\sin\theta_{ref}/K_s\). 10–175°'de \(s\) yüzü yerçekiminin işaretinden belli; 180° çevresinde yüz kestirici seçer. Kestirici yalnız motor açısını (nicemli), torku (INA228 akımından) ve kendi durumunu görür, kol açısını hiç görmez.</p>
+
+<div class="cards">
+  <div class="card"><h4>1 · Olay yakalama</h4><p>Kol boşluğun öbür yüzüne çarparsa bu çarpma motor torkunda iz bırakır; motor tarafı tork gözlemcisi bunu yakalar.</p></div>
+  <div class="card"><h4>2 · Yoklama</h4><p>Çarpma görünmeyecek kadar küçükse motora küçük bir tork itişi verilir ve kolun hangi yüzde olduğu yoklanır (cevap gelmeyince gönderilen "ping" gibi).</p></div>
+  <div class="card"><h4>3 · Yumuşak geçiş</h4><p>Yüz değişince ofset basamakla değil 0,5 s'lik rampayla değişir; röle benzeri salınım böylece önlenir.</p></div>
+</div>
+
+<h3>Tork gözlemcisi (ortak parça)</h3>
+<p>Motor tarafı modeli \(J_M\ddot\varphi = u - b_M\dot\varphi - d\), burada \(d = \tau_f + \tau_s\) (sürtünme artı dişli torku). Üçlü kutbu \(2\pi\cdot 40\) rad/s'de olan bir Luenberger gözlemcisi hızı \(\hat w\) ve bozucuyu \(\hat d\) kestiriyor. Sürtünme yalnız bir aralık olarak biliniyor: motor dönerken \(\tau_f = \operatorname{sign}(\hat w)\cdot[F_c, F_s]\), dururken \([-F_s, F_s]\). Buradan dişli torku için bir \([lo, hi]\) aralığı çıkıyor. Aynı \(\hat w\) kartta P–PI kontrolcünün kullandığı hız da (sınandı: iki ikizde de H7 42/42, gözlemci bant genişliği payı 30–50 Hz).</p>
+
+<h3>Olay yakalama</h3>
+<p>Dişli torku aralığı 10 ms boyunca sıfırı 0,015 N·m paylı olarak dışında tutarsa yüz o işarete ayarlanıyor. Çarpmaları ve tork aktaran her hareketi yakalıyor. Kör noktası: motor statik sürtünmeyle tutuluyorsa \(F_s\)'yi aşmayan bir çarpma görünmüyor ("sessiz iniş").</p>
+
+<h3>Yoklama</h3>
+<p>Hedef bandın içindeyken (\(|\theta_{hedef} - 180^\circ| \le 1^\circ\)) ve motor 0,5 s'dir duruyorsa kontrolcü donduruluyor, inanılan boşluk yönüne doğru 0,12 N·m'lik <em>mutlak</em> bir itiş uygulanıyor. Gözlemcinin itiş yönündeki dişli torku kestirimi 0,04 N·m'yi aşarsa temas var; motor önce 0,5° serbestçe ilerlerse inanç doğru. Ardından motor bang-bang ile (geri it, frenle) başlangıcına dönüyor; 1 kHz'te kolu tepeden aşırmamak için yolun %60'ında frene geçiyor. Yüz değişince motor durulduğunda yeniden yokluyor (en çok 6 kez).</p>
+
+<h3>Yumuşak geçiş ve hedef kaydırma</h3>
+<p>Ofsetteki yüz yeni kestirime 0,5 s'lik bir rampayla gidiyor (−1'den +1'e). Tam 180° istekleri kolun geldiği tarafa göre 179,5° / 180,5°'ye kaydırılıyor: yüz kusursuz bilinse bile tam 180°'de yerçekimi işaret değiştirdiği için kol karşı yüze düşebiliyor. Bu yöntemin bir sınırı.</p>
+
+<details>
+<summary>Tasarım çalışmasından üç gözlem</summary>
+<ol>
+  <li>Yoklamada "temas var mı?" sorusu yol süresiyle cevaplanamıyor. Dişli yayı yumuşak (\(K_s\) = 10 N·m/rad): temasta bile motor ilk 20–30 ms yay sıkışırken neredeyse serbestmiş gibi ilerliyor. İkisini ayıran gözlemcinin dişli torku kestirimi (temasta ≈ 0,1 N·m, boşlukta ≈ 0).</li>
+  <li>Yoklama torku tutma torkunun üstüne eklenmemeli. Dururken integratör sürtünmeye yaslanıp \(u\)'yu 0,06 N·m'ye çıkarabiliyor; itiş mutlak bir tork olmalı.</li>
+  <li>"Motor duruyor" kolun durduğu anlamına gelmiyor. 0,3 s beklemeyle yoklama kol hâlâ boşlukta 5°/s ile düşerken başladı; 1 s'de ince enkoder yapış-kay titreşimini gördüğü için motor hiç "durmuş" sayılmadı. 0,5 s seçildi; durma kararı da enkoder gürültüsü yoklamayı engellemesin diye 10 Hz'te süzülmüş hız kestirimiyle veriliyor.</li>
+</ol>
+</details>
+
+<p>Sonradan eklenen bir kural (<a href="#aciklar">θ* araması</a>): referans dururken yüz kestirimi ~2 s içinde iki kez değişirse hedef, avlanma bitene kadar en çok 0,5° kaydırılıyor. Yalnız yüz avlanmasında devreye giriyor, öteki koşuları değiştirmiyor.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="sonuclar">
+<h2><span class="num">4</span>Sonuçlar</h2>
+<figure>
+  <img src="../img/results_42scenarios.png" width="900" alt="presentation_demo çıktısı: üç senaryoda basit yöntem ve yüz kestirici" loading="lazy">
+  <figcaption><code>presentation_demo</code> çıktısı (gerçekçi koşul: motor milinde AS5600, 1 kHz, sensör gecikmesi ve gürültüsü, sürtünme). Üst: kol açısının hedeften sapması, kırmızı basit yöntem, mavi yüz kestirici, noktalı çizgiler ±0,5° başarı bandı. Alt: gri gerçek temas yüzü (kol sensöründen, yalnız hakem), mavi kestiricinin tahmini.</figcaption>
+</figure>
+
+<h3>42 senaryo</h3>
+<p>İstekler 179, 179,25, 179,75, 180, 180,25, 180,75 ve 181° (ortadakiler hedef kaydırma kuralıyla 179,5/180,5°'ye kayıyor); kol iki yönden ±1,1° uzaktan başlıyor; üç bozucu durumu: yok, t = 3 s'de kola 180°'ye doğru 0,05 N·m / 20 ms yük darbesi, yanlış başlangıç yüzü. 7 × 2 × 3 = 42 senaryo.</p>
+
+<h3>Kestirici türleri ve enkoder çözünürlüğü</h3>
+<p>İlk karşılaştırma, kontrolcü ve kestirici 10 kHz'te (42'de H7 geçen; "üst sınır" ikizin gerçek yüzünü kullanıyor, yalnız referans):</p>
+<div class="tw"><table>
+<tr><th>Sürtünme</th><th>Enkoder</th><th class="n">tablo</th><th class="n">üst sınır</th><th class="n">edilgen</th><th class="n">olay</th><th class="n">yoklama</th><th class="n">olay+yoklama</th><th class="n">olay+yoklama, basamak</th></tr>
+<tr><td>var</td><td>ideal</td><td class="n">10</td><td class="n">42</td><td class="n">20</td><td class="n">42</td><td class="n">42</td><td class="n"><strong>42</strong> (0,18°)</td><td class="n">42</td></tr>
+<tr><td>var</td><td>0,017°</td><td class="n">10</td><td class="n">42</td><td class="n">20</td><td class="n">38</td><td class="n">24</td><td class="n"><strong>42</strong> (0,17°)</td><td class="n">42</td></tr>
+<tr><td>var</td><td>0,27°</td><td class="n">10</td><td class="n">42</td><td class="n">23</td><td class="n">17</td><td class="n">2</td><td class="n"><strong>4</strong></td><td class="n">3</td></tr>
+<tr><td>var</td><td>AS5600 (0,0029°)</td><td class="n">10</td><td class="n">42</td><td class="n">20</td><td class="n">42</td><td class="n">31</td><td class="n"><strong>42</strong> (0,18°)</td><td class="n">42</td></tr>
+<tr><td>yok</td><td>ideal</td><td class="n">4</td><td class="n">4</td><td class="n">42</td><td class="n">42</td><td class="n">42</td><td class="n"><strong>42</strong> (0,00°)</td><td class="n">8</td></tr>
+<tr><td>yok</td><td>0,017°</td><td class="n">4</td><td class="n">4</td><td class="n">42</td><td class="n">42</td><td class="n">20</td><td class="n"><strong>42</strong> (0,02°)</td><td class="n">12</td></tr>
+<tr><td>yok</td><td>0,27°</td><td class="n">7</td><td class="n">7</td><td class="n">33</td><td class="n">42</td><td class="n">10</td><td class="n"><strong>37</strong> (0,54°)</td><td class="n">20</td></tr>
+<tr><td>yok</td><td>AS5600 (0,0029°)</td><td class="n">4</td><td class="n">4</td><td class="n">42</td><td class="n">42</td><td class="n">38</td><td class="n"><strong>42</strong> (0,03°)</td><td class="n">7</td></tr>
+</table></div>
+<p class="tcap">Parantez içinde en kötü kalıcı hata. Üst sınır sürtünmesiz dişlide yüzü basamakla değiştirdiği için başarısız (röle benzeri salınım).</p>
+<ul>
+  <li><strong>Edilgen sign(u) sürtünmeyle çalışmıyor: 20/42.</strong> İntegratör statik sürtünmeye yaslanınca \(u\) ≈ 0,06 N·m'ye çıkıyor, dişli torku ise 0,003 N·m.</li>
+  <li><strong>İki parça birbirini tamamlıyor.</strong> Olay tek başına sessiz inişleri kaçırıyor; yoklama tek başına düzeltme hareketinin kendisinin yol açtığı düşüşleri bir sonraki yoklamaya kadar göremiyor.</li>
+  <li><strong>Sürtünmesiz dişlide rampa şart:</strong> basamakla 8/42, rampayla 42/42.</li>
+  <li><strong>Enkoder çözünürlüğü belirleyici:</strong> motorun kendi 0,27°'lik Hall enkoderi çok kaba (4/42). Donanım kararı: motorun arka miline AS5600 (12 bit × N = 30 → kol tarafında 0,0029°). Kol tarafında yine sensör yok.</li>
+</ul>
+
+<h3>Gerçekçi zamanlama: 1 kHz, gecikme ve gürültü</h3>
+<p>Motor milinde AS5600, 0,4 ms gecikme, motor milinde 0,043° RMS gürültü. 1 kHz için iki ayar yapıldı (yoklama dönüşünde yolun %60'ında frene geçiş, durma kararı 10 Hz süzülmüş hızla):</p>
+<div class="tw"><table>
+<tr><th>Sürtünme</th><th>Koşu</th><th class="n">edilgen</th><th class="n">olay+yoklama (eski)</th><th class="n">olay+yoklama ayarlı</th></tr>
+<tr><td>var</td><td>10 kHz</td><td class="n">20</td><td class="n">42 (B13 0,28°)</td><td class="n">42 (0,36°)</td></tr>
+<tr><td>var</td><td>1 kHz</td><td class="n">20</td><td class="n">42 (0,23°)</td><td class="n">42 (0,33°)</td></tr>
+<tr><td>var</td><td>1 kHz + 0,4 ms gecikme + gürültü</td><td class="n">20</td><td class="n">41 (yoklama hiç başlamıyor)</td><td class="n"><strong>42</strong> (0,43°)</td></tr>
+<tr><td>var</td><td>zor: 1 ms gecikme + 3× gürültü</td><td class="n">10</td><td class="n">37</td><td class="n"><strong>42</strong> (0,38°)</td></tr>
+<tr><td>yok</td><td>1 kHz</td><td class="n">42</td><td class="n">30 (1,05°)</td><td class="n">42 (0,28°)</td></tr>
+<tr><td>yok</td><td>1 kHz + gecikme</td><td class="n">42</td><td class="n">16 (3,54°)</td><td class="n">42 (0,30°)</td></tr>
+<tr><td>yok</td><td>zor</td><td class="n">4</td><td class="n">42</td><td class="n">42 (0,29°)</td></tr>
+</table></div>
+<p class="tcap">Seçilmiş satırlar; 42 üzerinden, parantez içinde B13. Ayarlı kestiriciyle kalıcı hata her satırda ≤ 0,21°.</p>
+
+<h3>Parametrelere duyarlılık (her seferinde tek değişiklik)</h3>
+<div class="tw"><table>
+<tr><th>Büyüklük</th><th>Güvenli aralık (sürtünmeli; 42/42 ve B13 ≤ 0,5°)</th><th>Bozulduğu yer</th><th>İkizdeki tanılama doğruluğu</th></tr>
+<tr><td>\(mg\ell\) (gerçek)</td><td>×0,8–1,2</td><td>—</td><td>%0,1</td></tr>
+<tr><td>\(K_s\) (gerçek)</td><td>×0,8–1,2</td><td>—</td><td>%0,5–1</td></tr>
+<tr><td>\(r\) (gerçek)</td><td>×0,9–1,2</td><td>×0,8: 21/42</td><td>%0,2</td></tr>
+<tr><td>\(F_c\) (gözlemcinin bildiği)</td><td>×0,5–1,2</td><td>×1,3: B13 3,6°; ×1,5: 31/42</td><td>%1</td></tr>
+<tr><td>\(F_s\) (bilinen)</td><td>×0,5–1,5</td><td>—</td><td>%1–2,5</td></tr>
+<tr><td>\(J_M\) (bilinen)</td><td>×0,8–1,3</td><td>×0,7: 33/42; ×1,5: B13 3,65°</td><td>%0,5</td></tr>
+<tr><td>\(b_M\) (bilinen)</td><td>×0,5–1,5</td><td>—</td><td>%1,4</td></tr>
+</table></div>
+<p>Kestirici yükten ve dişli sertliğinden bağımsız (180° çevresinde ofsetin yerçekimi parçası ≈ 0,02°). Duyarlı yönler tek taraflı: boşluğu olduğundan büyük sanmak ve sürtünmeyi fazla tahmin etmek. Donanımda \(\hat F_c\) biraz düşük seçilecekti (×0,9).</p>
+
+<h3>Akım ölçümü, sürtünme kayması ve gerilim sürüşü</h3>
+<div class="tw"><table>
+<tr><th>Çalışma</th><th>Sonuç</th></tr>
+<tr><td><strong>Gözlemcinin torku INA228 akımından</strong> (pencere 0,54 ms, gecikme 0,1 ms, akım döngüsü 500 Hz)</td><td>42/42, B13 0,33°. Gürültü 0,02 N·m RMS'ye kadar güvenli, beklenen ≈ 0,001 N·m'nin ≈ 20 katı; okuma gecikmesi 2 ms'ye kadar; kayma ±0,01 N·m içinde; \(k_t\) hatası ×0,9–1,1</td></tr>
+<tr><td><strong>Koşu sırasında kayan sürtünme</strong> (\(\hat F_c\) = 0,9 × anma)</td><td>Gerçek sürtünme ×0,5–1,5, sabit ya da rampayla: her satırda 42/42, B13 ≤ 0,57°. Köşelerde birleşik ±%10–20 hata: 21–42/42; gerçekçi köşelerde (\(r\) ±%5, \(\hat J_M\) ±%10) 8 köşeden 7'si 42/42</td></tr>
+<tr><td><strong>Gerilim sürüşü (kip 1), motorun elektrik tarafıyla</strong></td><td>Her anma durumunda 42/42, tepe akım 0,37 A, gerilim doyumu yok. Zıt EMK sönümü kırılgan köşeleri biraz genişletiyor (336'da 326 → 320); \(\hat w\) ile zıt EMK telafisi kaybı geri getiriyor</td></tr>
+<tr><td><strong>Kontrolcünün hızı gözlemciden</strong> (gerçek hız yerine)</td><td>İki ikizde de 42/42, B13 ≤ 0,32°, kazanç ayarı gerekmedi</td></tr>
+</table></div>
+<p>Her satırın ayrıntısı: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/framing.tr.md"><code>notes/framing.tr.md</code></a> içindeki 1–5c iş sıraları.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="genisletilmis">
+<h2><span class="num">5</span>Genişletilmiş değerlendirme</h2>
+<p>Son turda (21–24 Kasım 2026) yöntem önceki çözümlerle karşılaştırıldı ve bilerek zorlandı. Ortak kurulum: D düzeneği, P–PI \(r_{gs}\) 0,5, 1 kHz, motor milinde AS5600 (0,4 ms gecikme, 0,043° RMS gürültü), akım döngüsü 500 Hz. Notlar: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/simulation_B1_B3.tr.md"><code>notes/simulation_B1_B3.tr.md</code></a>; betikler ve günlükler: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/7_comparison"><code>simulation/7_comparison/</code></a>.</p>
+
+<div class="tw"><table>
+<tr><th>Çalışma</th><th>Soru</th><th>Kısa cevap</th></tr>
+<tr><td><a href="#b1">B1</a></td><td>Patent kuralları bunu zaten yapıyor mu?</td><td>Sürtünmeli dişlide en iyi kural 120/210, önerilen 210/210. Sürtünmesizde kurallar da 210</td></tr>
+<tr><td><a href="#b1l">B1-L</a></td><td>Yayımlanmış motor sinyalli kestiriciler?</td><td>En iyisi 186/210 (eşiği \(F_s\)'ye eşit momentum gözlemcisi), önerilen 210</td></tr>
+<tr><td><a href="#b2">B2</a></td><td>Makas dişli kestirimi gereksiz kılar mı?</td><td>Ancak anma torkunun ≥ %73'ünde, o zaman da sürtünme bedeli bozuyor</td></tr>
+<tr><td><a href="#b1m">B1-M</a></td><td>Modelde olmayan etkiler?</td><td>Ana risk cogging (≥ 0,25 \(F_c\))</td></tr>
+<tr><td><a href="#b1g">B1-G</a></td><td>Net torku sıfıra yakın eklemler?</td><td>Net tork yoksa kestirilecek yüz de yok</td></tr>
+<tr><td><a href="#b3">B3</a></td><td>Boşluğun büyümesi izlenebilir mi?</td><td>Evet, ±0,05–0,2°; 3–6/12 → 12/12</td></tr>
+</table></div>
+
+<section id="b1">
+<h3>B1 · Patent kuralları ve kestirici</h3>
+<p><strong>Soru.</strong> Önceki patentlerdeki kurallar (yüzü komuttan, dönüş yönünden ya da tork işaretinden <em>varsayan</em>) kestiricinin 179–181°'de yaptığını zaten yapıyor mu? Bütün yöntemler aynı ofset tablosunu ve aynı 0,5 s rampayı kullanıyor; yalnız \(s\)'yi seçen kural farklı. Taban kurallar kendi lehlerine kuruldu: ideal motor hızını görüyorlar, ölü bant ya da histerezisleri üç değerde tarandı ve en iyisi raporlandı.</p>
+<div class="tw"><table>
+<tr><th>Senaryo</th><th>Tanım</th></tr>
+<tr><td>temel</td><td>±1,1° uzaktan hedefe basamak</td></tr>
+<tr><td>a1 darbe</td><td>t = 3 s'de kola 180°'ye doğru 0,05 N·m, 20 ms</td></tr>
+<tr><td>a2 yük</td><td>t ≥ 3 s'de kolu öbür yüze iten sabit 0,02 N·m (doğru son yüz değişiyor)</td></tr>
+<tr><td>b salınım</td><td>t ≥ 3 s'de 0,01 N·m, 1 Hz sinüs; son yüz tanımsız, yalnız B12</td></tr>
+<tr><td>c yaklaşma</td><td>referans 5° geriden 2°/s rampayla gelip duruyor</td></tr>
+<tr><td>d dönüş</td><td>referans hedefi 1,5° aşıp geri dönüyor ve duruyor</td></tr>
+</table></div>
+<p class="tcap">7 istek × 2 yön × 3 gürültü tohumu = senaryo başına 42 koşu; H7 toplamı temel + a1 + a2 + c + d = 210.</p>
+<div class="tw"><table>
+<tr><th>Yöntem</th><th class="n">Sürtünmeli H7</th><th class="n">B12</th><th class="n">Sürtünmesiz H7</th><th class="n">B12</th></tr>
+<tr><td>Tablo (s = yerçekiminin işareti)</td><td class="n">60/210</td><td class="n">0,36</td><td class="n">42/210</td><td class="n">0,22</td></tr>
+<tr><td>Panasonic türü (en iyi)</td><td class="n">120/210</td><td class="n">0,55</td><td class="n">210/210</td><td class="n">0,96</td></tr>
+<tr><td>Toyoda türü (en iyi)</td><td class="n">120/210</td><td class="n">0,51</td><td class="n">198/210</td><td class="n">0,84</td></tr>
+<tr><td>Lenze türü (en iyi)</td><td class="n">120/210</td><td class="n">0,78</td><td class="n">210/210</td><td class="n">1,00</td></tr>
+<tr class="hl"><td>Önerilen (olay + yoklama)</td><td class="n">210/210</td><td class="n">0,99</td><td class="n">210/210</td><td class="n">0,99</td></tr>
+</table></div>
+<figure>
+  <img src="../img/b1_comparison.png" width="900" alt="B1: patent kuralları ile önerilen yöntemin karşılaştırması" loading="lazy">
+  <figcaption>B1: sürtünmeli ve sürtünmesiz ikizde patent kuralları ile önerilen yüz kestirici.</figcaption>
+</figure>
+<ul>
+  <li><strong>temel, c:</strong> Panasonic ve Toyoda 30/42. Kaybedilen koşuların hepsi yaklaşma yönünün yerçekimi yüzüne ters olduğu durumlar; yavaş yaklaşma bile duruş yüzünü belirlemiyor.</li>
+  <li><strong>a1 darbe:</strong> Tablo, Panasonic, Toyoda 0/42. Darbe kolu öbür yüze atıyor; komut yönü değişmediği için kural yüzü hiç düzeltmiyor. Lenze en iyi 24/42.</li>
+  <li><strong>Sürtünmeli Lenze, temel 0/42:</strong> sürtünme dururken tork işaretini belirsizleştiriyor, kural sürekli yüz değiştiriyor, kol 3–6,6° tepeden tepeye avlanıyor.</li>
+  <li><strong>Sürtünmesiz dişlide kurallar da başarılı.</strong> O zaman tork işareti dişli torkunun işaretine eşit, basit bir kural yetiyor. Katkı yalnız sürtünmeli dişli için geçerli.</li>
+  <li>Her kuralın en iyi ayarı tesise bağlı (örneğin Panasonic sürtünmeliyken 0,05 rad/s, sürtünmesizken 0,01; yanlış ayarda 30–54/210). Önerilen yöntem ikisinde de tek ayar kullanıyor.</li>
+</ul>
+<p><strong>Kartta (PIL).</strong> ESP32'nin C++ kestiricisi ikizi a2, b, c ve d senaryolarında sürdü (zamanla değişen referansı yeni bir paket taşıyor). H7 MATLAB ile aynı, B12 üç basamağa kadar aynı, kayıpsız koşularda ayrık kararlar örnek örnek aynı; az sayıdaki ayrışmanın hepsi PC tarafındaki Windows/USB takılmalarından (896 bin pakette 5 geç yanıt). Kart adımı ortalama 3,5 µs, en uzun ~9 µs.</p>
+</section>
+
+<section id="b2">
+<h3>B2 · Mekanik ön yük (makas dişli) ve yazılım</h3>
+<p><strong>Soru.</strong> Mekanik ön yük bu düzenekte yüz belirsizliğini ne ölçüde giderir, bedeli nedir? Model: tek taraflı makas dişli; ana yarıda \(\delta = +r\)'de sert temas \(K_s\), yaylı yarı öbür yüzden \(\tau_p\) ön yüküyle ve \(K_p = 0.1K_s\) yayıyla bastırıyor. Sürtünme bedeli \(F_c, F_s \mathrel{+}= \mu_p\tau_p\) olarak modellendi, \(\mu_p \in \{0, 0.25, 0.5\}\) tarandı (bu dişli için kaynak değeri yok).</p>
+<p>Harita: hedef açı 90–357,5°, 2,5° adım (108 açı), \(\tau_p \in\) {0; 0,03; 0,06; 0,12; 0,18; 0,24; 0,36; 0,48} N·m, 2 yön × 3 tohum, 7 senaryo, ~200 bin koşu. "Dişli + tablo" ön yüklü dişli için yazılabilecek en iyi kestiricisiz kod (ofset, dişlinin statik eğrisinin tersi).</p>
+<div class="tw"><table>
+<tr><th>Kontrolcü</th><th class="n">\(\tau_p\)</th><th class="n">sürt. μ 0</th><th class="n">μ 0,25</th><th class="n">μ 0,5</th><th class="n">sürtünmesiz μ 0</th><th class="n">μ 0,25</th><th class="n">μ 0,5</th></tr>
+<tr><td>Dişlisiz + tablo (B1)</td><td class="n">0</td><td class="n">3726</td><td class="n">3726</td><td class="n">3726</td><td class="n">3720</td><td class="n">3720</td><td class="n">3720</td></tr>
+<tr class="hl"><td>Dişlisiz + kestirici</td><td class="n">0</td><td class="n">3879</td><td class="n">3879</td><td class="n">3879</td><td class="n">3873</td><td class="n">3873</td><td class="n">3873</td></tr>
+<tr><td>Üst sınır</td><td class="n">0</td><td class="n">3888</td><td class="n">3888</td><td class="n">3888</td><td class="n">3843</td><td class="n">3843</td><td class="n">3843</td></tr>
+<tr><td>Dişli + tablo</td><td class="n">0,03</td><td class="n">3639</td><td class="n">3642</td><td class="n">3639</td><td class="n">3636</td><td class="n">3636</td><td class="n">3642</td></tr>
+<tr><td>Dişli + tablo</td><td class="n">0,06</td><td class="n">3606</td><td class="n">3591</td><td class="n">3591</td><td class="n">3603</td><td class="n">3609</td><td class="n">3612</td></tr>
+<tr><td>Dişli + tablo</td><td class="n">0,12</td><td class="n">3561</td><td class="n">3528</td><td class="n">3492</td><td class="n">3522</td><td class="n">3558</td><td class="n">3555</td></tr>
+<tr><td>Dişli + tablo</td><td class="n">0,18</td><td class="n">3411</td><td class="n">3384</td><td class="n">3072</td><td class="n">3396</td><td class="n">3402</td><td class="n">3405</td></tr>
+<tr><td>Dişli + tablo</td><td class="n">0,24</td><td class="n">3636</td><td class="n">3636</td><td class="n">3105</td><td class="n">3642</td><td class="n">3639</td><td class="n">3615</td></tr>
+<tr><td>Dişli + tablo</td><td class="n">0,36</td><td class="n">3888</td><td class="n">3528</td><td class="n">2289</td><td class="n">3888</td><td class="n">3888</td><td class="n">3006</td></tr>
+<tr><td>Dişli + tablo</td><td class="n">0,48</td><td class="n">3888</td><td class="n">3276</td><td class="n">1041</td><td class="n">3888</td><td class="n">3849</td><td class="n">2088</td></tr>
+</table></div>
+<p class="tcap">3888 koşudan H7 geçen (b hariç 6 senaryo).</p>
+<figure>
+  <img src="../img/b2_map.png" width="900" alt="B2 haritası: açı × ön yük, H7 kayıpları" loading="lazy">
+  <figcaption>B2: açı × ön yük haritasında koşuların kaybedildiği yerler. Kayıp bandı statik yüz değişimi θ*'ı (siyah çizgiler) izliyor; ön yük büyüdükçe 180° ve 360°'den 270°'ye doğru kayıyor.</figcaption>
+</figure>
+<ol>
+  <li><strong>Ön yük belirsizliği yok etmiyor, taşıyor:</strong> \(mg\ell\sin\theta^* = -\tau_p\) olan θ* açısına.</li>
+  <li><strong>Yumuşak yay bölgesi</strong> (önceden öngörülmemişti): kolun ön yük yayına oturduğu açılarda (\(K_p\) = 1 N·m/rad) 0,02 N·m'lik yük kolu 1,1° kaydırıyor. Küçük ve orta ön yükün (3411–3642) ön yüksüz durumdan (3726) bile kötü olmasının nedeni bu.</li>
+  <li><strong>Ancak \(\tau_p > mg\ell + d_{max}\) olunca tutuyor</strong> (burada 0,30 N·m, yani anma torkunun ≥ %73'ü); sanayideki %10–30 kuralının çok üstünde.</li>
+  <li><strong>O zaman da sürtünme bedeli bozuyor:</strong> μ 0,25, \(\tau_p\) 0,48'de 3276; μ 0,5'te 2289 (0,36) ve 1041 (0,48).</li>
+</ol>
+<figure>
+  <img src="../img/b2_gearless.png" width="900" alt="B2: ön yüksüz tablo ve kestiricinin açılara göre karşılaştırması" loading="lazy">
+  <figcaption>B2, ön yük yok: tablo 180° ve 360° çevresinde koşu kaybediyor, kestirici yalnız birkaç tane.</figcaption>
+</figure>
+<div class="tw"><table>
+<tr><th>Sürtünmeli, 30° rampa</th><th class="n">RMS akım hareket [A]</th><th class="n">RMS akım tutma [A]</th><th class="n">Enerji [J]</th><th class="n">H7</th></tr>
+<tr><td>Dişlisiz + kestirici</td><td class="n">0,494</td><td class="n">0,483</td><td class="n">10,07</td><td class="n">24/24</td></tr>
+<tr><td>Dişli \(\tau_p\) 0,36, μ 0</td><td class="n">0,498</td><td class="n">0,483</td><td class="n">10,02</td><td class="n">24/24</td></tr>
+<tr><td>Dişli \(\tau_p\) 0,36, μ 0,25</td><td class="n">0,563</td><td class="n">0,488</td><td class="n">15,18 (+%51)</td><td class="n">24/24</td></tr>
+<tr><td>Dişli \(\tau_p\) 0,36, μ 0,5</td><td class="n">0,709</td><td class="n">0,635</td><td class="n">23,50 (+%133)</td><td class="n">15/24</td></tr>
+<tr><td>Dişli \(\tau_p\) 0,48, μ 0,5</td><td class="n">0,805</td><td class="n">0,690</td><td class="n">27,11 (+%169)</td><td class="n">9/24</td></tr>
+</table></div>
+<figure>
+  <img src="../img/b2_cost_friction.png" width="900" alt="B2 bedeli: sürtünmeli tesiste ön yükle akım ve enerji" loading="lazy">
+  <figcaption>Sürtünmeli tesiste B2 bedeli (akım döngülü gerilim sürüşü, DRV8874 sınırı). Ön yüke bağlı sürtünme yoksa ön yükün bedeli yok; varsa hareket enerjisi %51–169 artıyor.</figcaption>
+</figure>
+<details>
+<summary>Sürtünmesiz taban tesis için bedel şekli ve Simscape karşılaştırması</summary>
+<figure>
+  <img src="../img/b2_cost_frictionless.png" width="900" alt="B2 bedeli, sürtünmesiz taban" loading="lazy">
+  <figcaption>Aynı bedel çalışması sürtünmesiz taban tesisle: \(\tau_p\) 0,36'da enerji 8,89 J'den 12,15 J'ye (μ 0,25) ve 19,23 J'ye (μ 0,5) çıkıyor.</figcaption>
+</figure>
+<p>Makas modeli Simscape'te karşılaştırıldı (5 açı × 3 ön yük × 2 μ × 2 bozucu): rejim sınıfı 60/60 hücrede aynı, genlik ve frekans %1 içinde, en büyük |Δθ| 0,03°. 200°'de \(\tau_p\) 0,06 iken yay bölgesi iki modelde de 2,5 Hz, 1,43°'lik bir limit çevrimi üretiyor.</p>
+</details>
+</section>
+
+<section id="aciklar">
+<h3>Kestiricinin açıkları ve θ* araması</h3>
+<p>Ön yüksüz kestiricinin B2'de kaybettiği koşuların hepsi net statik torkun (yerçekimi + dış yük) küçük olduğu yerlerde. Yoklama bölgesini genişletmek işe yaramadı (net torkun küçük olduğu her yerde yoklamak sürtünmeli tesiste 141 koşu kaybettirdi). İşe yarayan, 180°'deki hedef kaydırmayı genellemek oldu: referans dururken yüz kestirimi avlanıyorsa hedefi 0,25°/s ile, en çok 0,5°, avlanma bitene kadar kaydır. Yük bilinirse 0,275°'lik kaydırma 175°/185° çevrimini tamamen kaldırıyor (7,24° → 0,11°); çevrim içi arama 0,035°'lik kaydırmayı yeterli buldu.</p>
+<div class="tw"><table>
+<tr><th>Tür</th><th class="n">B2 sürtünmeli (3888)</th><th class="n">B2 sürtünmesiz (3888)</th><th class="n">B1 (210)</th></tr>
+<tr><td>Yalnız 180° bandı (eski)</td><td class="n">3879</td><td class="n">3873</td><td class="n">210 / 210</td></tr>
+<tr><td>Yük kestiriminden θ*</td><td class="n">3879</td><td class="n">3873</td><td class="n">210 / 210</td></tr>
+<tr class="hl"><td>θ* araması</td><td class="n">3879</td><td class="n">3885</td><td class="n">210 / 210</td></tr>
+</table></div>
+<p>Kalan: 7776 koşudan 12'si; hepsi net torkun sürtünme aralığı içinde kaldığı ya da kolun 360° yakınında dişliyi yüklemeden serbestçe sarktığı durumlar. Bu, yalnız motor sinyali kullanan her kestiricinin gözlenebilirlik sınırı. Arama kuralı firmware'e de taşındı: PIL'de MATLAB gibi 14/16, kararlar aynı, eski 84 senaryoluk PIL hâlâ 84/84.</p>
+</section>
+
+<section id="b1l">
+<h3>B1-L · Yayımlanmış, yalnız motor sinyalli kestiriciler</h3>
+<p>Aynı ikizde, aynı sensörlerle ve kendi lehlerine taranmış ızgaralarla yeniden kuruldular:</p>
+<ul>
+  <li><strong>L1 momentum gözlemcisi</strong> (Ruderman–Iwasaki 2016'nın sanal sensörünün tork kısmı), yüz dişli torkunun işaretinden, histerezisle.</li>
+  <li><strong>L2 STA</strong> (Ruderman–Fridman 2019): çarpmayı yakalayan modelsiz süper-büküm türev alıcı; makaledeki sinüs uyarım adımıyla ve onsuz.</li>
+  <li><strong>L3</strong> Neubauer 2015'in kuralı, dururken \(s = \operatorname{sign}(u)\).</li>
+</ul>
+<div class="tw"><table>
+<tr><th>Yöntem</th><th class="n">Sürtünmeli</th><th class="n">Sürtünmesiz</th></tr>
+<tr><td>L1 momentum (ızgaranın en iyisi)</td><td class="n">138</td><td class="n">210</td></tr>
+<tr><td>L1, eşik ≥ \(F_s\)</td><td class="n">186</td><td class="n">210</td></tr>
+<tr><td>L2 STA</td><td class="n">71</td><td class="n">49</td></tr>
+<tr><td>L2 STA + uyarım</td><td class="n">22</td><td class="n">46</td></tr>
+<tr><td>L3 sign(u)</td><td class="n">96</td><td class="n">210</td></tr>
+<tr><td>yalnız olay (ablasyon)</td><td class="n">210</td><td class="n">210</td></tr>
+<tr class="hl"><td>olay + yoklama (önerilen)</td><td class="n">210</td><td class="n">210</td></tr>
+</table></div>
+<p class="tcap">210 üzerinden H7. Soğuk başlangıç (başlangıç inancı ters), sürtünmeli: olay+yoklama 210, L1 en iyi 163, Lenze 168, Panasonic 108, Toyoda 60, sign(u) 126, STA 69.</p>
+<ul>
+  <li><strong>STA burada neden çalışmıyor:</strong> çarpmanın darbe gibi olduğunu varsayıyor. Yumuşak dişli (\(\sqrt{K_s/J_M}\) = 52,7 rad/s), 180°'de yavaşça inen kol, 1 kHz ve 12 bit nicemlemeyle çarpma tepesi gürültüden ayrılamıyor (tepe oranı ≈ 1). Makalenin kendi örneğinde de yalnız sert temas ve 0,1 ms örneklemeyle belirgin.</li>
+  <li><strong>Yoklama AS5600 ile sonucu değiştirmiyor.</strong> Daha kaba enkoderde ve yanlış başlangıçta önemli: 0,068°'de olay 165/138, olay+yoklama 198/210. Bir güvenlik ağı, zorunluluk değil.</li>
+  <li><strong>Donanımın ana riski sürtünme bilgisi.</strong> Olay+yoklama sürtünme 0,5× ile 1,25× arası bilindiğinde 210'da kalıyor; 1,5×'te 159'a, 2×'te 41'e düşüyor. Eksik tahmin 0,5×'e kadar zararsız.</li>
+</ul>
+</section>
+
+<section id="b1m">
+<h3>B1-M · Modelde olmayan etkiler</h3>
+<p>Kestiricinin hiç bilmediği tesis ve sensör etkileri (olay+yoklama için en kötü hücre, 210 üzerinden):</p>
+<div class="tw"><table>
+<tr><th>Etki</th><th class="n">hafif</th><th class="n">orta</th><th class="n">şiddetli</th></tr>
+<tr><td>Cogging (0,1 / 0,25 / 0,5 \(F_c\))</td><td class="n">210</td><td class="n">186</td><td class="n">66</td></tr>
+<tr><td>Stribeck biçimi (\(v_s\) 0,01 / 0,2; \(F_s/F_c\) 1 / 2)</td><td class="n">210 / 210</td><td class="n">210</td><td class="n">183</td></tr>
+<tr><td>Konuma bağlı sürtünme (±%20 / 40 / 60)</td><td class="n">210</td><td class="n">201</td><td class="n">190</td></tr>
+<tr><td>Açıyla değişen boşluk, çıkış turu başına bir kez (±%20 / 40)</td><td class="n">185</td><td class="n">84</td><td class="n"></td></tr>
+<tr><td>AS5600 harmonik hatası (0,25° / 0,5° / 1°)</td><td class="n">210</td><td class="n">210</td><td class="n">210</td></tr>
+<tr><td>Birkaç orta düzey etki birlikte</td><td class="n" colspan="3">sürtünmeli 123, sürtünmesiz 182</td></tr>
+</table></div>
+<ul>
+  <li><strong>Değişen boşluk</strong> yanlış yüz değil konum kayması doğuruyor: kestirici yüzü buluyor, ofset tablosu yanlış \(r\)'yi kullanıyor. Tabloya \(r(\theta)\) haritası konunca kayma tamamen kayboluyor (84 → 192–210).</li>
+  <li><strong>Birleşik durumda cogging baskın:</strong> çıkarılınca 123 → 186. İnce tarama eşiği 0,2 ile 0,25 \(F_c\) arasına koyuyor, kenar keskin.</li>
+  <li><strong>AS5600 hatası motor milinde 2°'ye kadar etkisiz</strong> (208/210): 1:30 dişliden sonra kol tarafında ≤ 0,07°.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>Düzenekte ölçülecek</th><th>Devam</th><th>Dikkat</th><th>Dur / donanımı değiştir</th></tr>
+<tr><td>Boşluk ve açıyla değişimi</td><td>her yerde ±%20 içinde</td><td>±%20–40: \(r(\theta)\) haritası ölç</td><td>—</td></tr>
+<tr><td>Cogging genliği</td><td>≤ 0,2 \(F_c\)</td><td>0,2–0,25 \(F_c\)</td><td>≥ 0,5 \(F_c\)</td></tr>
+<tr><td>Konuma bağlı sürtünme</td><td>≤ ±%40</td><td>±%40–60</td><td>ölçülmedi</td></tr>
+<tr><td>\(F_s/F_c\)</td><td>≤ 1,5</td><td>≈ 2</td><td></td></tr>
+<tr><td>Sürtünme bilgisi</td><td>gerçeğin 0,5–1,25 katı</td><td></td><td>> 1,25×</td></tr>
+<tr><td>AS5600 açı hatası</td><td>≤ 2° (motor mili)</td><td></td><td>> 2° denenmedi</td></tr>
+</table></div>
+<p class="tcap">Planlanan ama yapılmayan tanılama deneyi için taslak devam/dur ölçütleri.</p>
+</section>
+
+<section id="b1g">
+<h3>B1-G · Net torku sıfıra yakın eklemler</h3>
+<p>Önceki bütün senaryolar düşey koldaydı. Burada net statik tork her açıda sıfıra yakın:</p>
+<div class="tw"><table>
+<tr><th>Senaryo</th><th>Sonuç</th></tr>
+<tr><td><strong>1 · Yatay eklem</strong> (\(mg\ell\) = 0)</td><td>Hiçbir yöntem çalışmıyor: kolu bir yüze bastıran bir şey yok, kestirilecek yüz de yok. Sabit 0,02 N·m'lik yük her yöntemi doğru yapıyor. Kol yatağı sürtünmesiyle kol boşlukta bir yerde duruyor (hata 0 ile \(2r\) arası); komuta dayalı kuralların oradaki görünür başarısı yatak sürtünmesine yaslanan kazara bir ön yükten</td></tr>
+<tr><td><strong>2a · Karşı ağırlık</strong> (\(mg\ell\) × 0,1 ve × 0,05)</td><td>45 / 120 / 270°: 180/180. \(F_c\)'nin %30'u kadar küçük bir yerçekimi torku kolu bir yüze bastırmaya yetiyor, yükün yol açtığı yüz değişimleri yakalanıyor. 180°: yalnız sabit yüklü durum geçiyor (12/60)</td></tr>
+<tr><td><strong>2b · Yay dengeleme</strong> (artık \(\varepsilon\sin 2\theta\))</td><td>Kararlı sıfırda kestirici çalışıyor; kararsız sıfırda (270°) kol avlanıyor ve hiçbir yöntem çözmüyor. Artık büyükse ofsete artığın sapma terimi gerekiyor (o zaman ±%50 hatayla bile düzeliyor)</td></tr>
+<tr><td><strong>3 · Dış bozucu</strong></td><td>Olay ve olay+yoklama her sinüs hücresinde 36/36; geçici yüz değişimleri onları bozmuyor, kalıcı değişimler yakalanıyor. 180°'de yalnız 0,12 \(F_c\)'lik sabit yük 12/12 veriyor</td></tr>
+<tr><td><strong>Kontrol yoluyla ön yük</strong></td><td>Tek motor ön yük kuramıyor: dayama torkuna tepki ancak kol tarafındaki bir torktan (sürtünme, yük, yerçekimi) gelebiliyor. Bilerek dayama sayısal olarak denendi, işe yaramadı</td></tr>
+</table></div>
+<p>Sonuç: kestirici yüz olduğu sürece yüzü buluyor; yüzü belirleyen net tork sıfıra yaklaştıkça başarısız oluyor.</p>
+</section>
+
+<section id="b3">
+<h3>B3 · Boşluğun büyümesini (aşınma) izleme</h3>
+<p>Boşluk zamanla büyürse ofset tablosu bunu yalnız motor sinyalleriyle izleyebilir mi? Yeni bir tam geçiş yoklaması: görevler arasında, kol 0°'de sarkıkken (180°'de kol geçiş sırasında düşüyor) kontrolcü donuyor, yavaş bir yol izleyici (0,1 rad/s) motoru bir yüze, öbür yüze ve geri götürüyor. \(2\hat r\) iki geçişin ortalamasından dişli sapması çıkarılarak bulunuyor; ölçüm ancak iki geçiş 0,75° içinde uyuşursa ve yenilik ≤ 0,3 \(r_N\) ise kabul ediliyor.</p>
+<p>Görev çevrimi: 16 s (0°'de 5 s bekleme ve bir ölçüm, 45° ve 120°'de 4'er s tutma), 5 çevrim, boşluk 1,5°'den 2,25°'ye doğrusal büyüyor (+%50).</p>
+<div class="tw"><table>
+<tr><th>Tesis (motor sürtünmesi, kol yatağı \(F_{cL}\))</th><th class="n">sabit \(r_N\)</th><th class="n">mutlak güncelleme</th><th class="n">fark güncellemesi</th><th class="n">kâhin</th></tr>
+<tr><td>sürtünmeli, 0</td><td class="n">0,43°, 6</td><td class="n">0,07°, <strong>12</strong></td><td class="n">0,30°, 12</td><td class="n">0,16°, 12</td></tr>
+<tr><td>sürtünmeli, 0,004</td><td class="n">0,45°, 6</td><td class="n">0,17°, <strong>12</strong></td><td class="n">0,06°, 12</td><td class="n">0,15°, 12</td></tr>
+<tr><td>sürtünmeli, 0,01</td><td class="n">0,47°, 6</td><td class="n">0,11°, <strong>12</strong></td><td class="n">0,28°, 10</td><td class="n">0,12°, 12</td></tr>
+<tr><td>sürtünmesiz, 0</td><td class="n">0,61°, 3</td><td class="n">0,12°, <strong>12</strong></td><td class="n">0,43°, 9</td><td class="n">0,001°, 12</td></tr>
+<tr><td>sürtünmesiz, 0,004</td><td class="n">0,58°, 3</td><td class="n">0,28°, <strong>12</strong></td><td class="n">0,25°, 12</td><td class="n">0,02°, 12</td></tr>
+<tr><td>sürtünmesiz, 0,01</td><td class="n">0,56°, 6</td><td class="n">0,21°, <strong>12</strong></td><td class="n">0,15°, 12</td><td class="n">0,04°, 12</td></tr>
+</table></div>
+<p class="tcap">Son iki çevrimde ortalama |e| ve 12 üzerinden H7.</p>
+<figure>
+  <img src="../img/b3_r_tracking.png" width="900" alt="B3: gerçek boşluk, izlenen kestirim ve görev çevrimlerinde tutma hatası" loading="lazy">
+  <figcaption>B3: izlenen boşluk büyüyen gerçek değeri takip ediyor; tutma hatası başarı bandında kalıyor.</figcaption>
+</figure>
+<ul>
+  <li>Mutlak kip her tesiste 12/12 veriyor (sabit tablo 3–6/12). Önerilen varsayılan bu.</li>
+  <li>Zayıf nokta sürtünme bilgisi. \(F_{cN}\) × 1,25'te temas hiç bulunmuyor ve izleme duruyor (güvenli bir başarısızlık). \(F_{cN}\) × 0,75 ve 3× gürültüde kapı bütün ölçümleri reddediyor, tablo sabite dönüyor.</li>
+  <li>Yoklama kolu boşluğun içinde bırakarak ölçüyor (yoklama başına 0,2–1,0° kol hareketi); görev dışı bir bekleme noktasında kabul edilebilir.</li>
+</ul>
+</section>
+</section>
+
+<!-- ============================================================ -->
+<section id="ikiz">
+<h2><span class="num">6</span>Dijital ikiz</h2>
+<p>Dijital ikiz dört ayrı modelle kuruldu ve birbiriyle karşılaştırıldı: MATLAB betiği (<code>arm_sim.m</code>, vektörel RK4; bütün seçenekler varsayılan olarak kapalı ve her değişiklikten sonra gerileme denetimi yapıldı), Simulink blok modeli, Simscape fiziksel modeli (motorun elektrik tarafıyla birlikte) ve Simscape Multibody 3B modeli. Aşağıdaki komutlar <code>simulation/simulink</code> klasöründe çalıştırılır.</p>
+
+<h3>Mekanik yapı (Simscape Multibody, 3B)</h3>
+<figure class="mid">
+  <img src="../img/mb_3d_view.png" width="560" alt="Simscape Multibody 3B görünüm: motor gövdesi, rotor, kol ve uç kütlesi" loading="lazy">
+  <figcaption>Motor gövdesi, rotor (motor açısı φ), 15 cm kol ve uç kütlesi; yerçekimi aşağı. Dişli boşluğu rotor ile kol eklemi arasında. <code>open('mb_arm_model.slx')</code>; <code>mb_animation(5)</code> Mechanics Explorer'da koşturur.</figcaption>
+</figure>
+<figure class="mid">
+  <video src="../img/mb_animation.mp4" controls muted loop playsinline preload="metadata" width="720"></video>
+  <figcaption>Multibody modelinin animasyonu.</figcaption>
+</figure>
+<details>
+<summary>Multibody modelinin blok şeması</summary>
+<figure>
+  <a class="zoom" href="../img/mb_arm_model__top.png"><img src="../img/mb_arm_model__top.png" width="900" alt="mb_arm_model blok şeması" loading="lazy"></a>
+  <figcaption>Alt kısım 3B mekanizma (dünya çerçevesi, rotor ve kol için iki döner eklem, rotor diski, kol, uç kütlesi, gövde). Ortada yeşil 1B mekanik ağ (dişli boşluğu, sönümler, tork kaynakları), 3B dünyaya bağlı. Sağ üstte ayrık zamanlı kontrolcü ve sensör modeli, yük bloğu. Büyütmek için tıklayın.</figcaption>
+</figure>
+</details>
+
+<h3>Fiziksel model (Simscape)</h3>
+<figure>
+  <a class="zoom" href="../img/sm_arm_model__top.png"><img src="../img/sm_arm_model__top.png" width="900" alt="sm_arm_model: Simscape fiziksel modeli" loading="lazy"></a>
+  <figcaption>Yeşil çizgiler mekanik bağlantılar: JM motor rotoru, <b>dis</b> dişli boşluğu (sert durdurucu: boşluk + dişli sertliği + temas sönümü), JL kol, bM / bL sürtünme ve sönüm, açı ölçerler. Sağda kontrolcü ve yük (yerçekimi torku) blokları. <code>open('sm_arm_model.slx')</code></figcaption>
+</figure>
+
+<h3>Elektrik tarafı (Simscape, gerilim sürüşü)</h3>
+<figure>
+  <a class="zoom" href="../img/sm_motor_model__top.png"><img src="../img/sm_motor_model__top.png" width="900" alt="sm_motor_model: motorun elektrik tarafı eklenmiş Simscape modeli" loading="lazy"></a>
+  <figcaption>Aynı model, motorun elektrik devresiyle: mavi çizgiler elektrik (kaynak → akım ölçer → DC motor: sargı direnci, endüktans, zıt EMK). Sağ altta sürücü (DRV8874 akım sınırıyla gerilim sürüşü) ve gürültülü akım ölçümü (INA228 modeli). Eşdeğer motor: \(K_m\) 0,344 V·s/rad, \(R_a\) 8,43 Ω, \(L_a\) 2,5 mH. <code>open('sm_motor_model.slx')</code></figcaption>
+</figure>
+
+<h3>Blok modeli (Simulink)</h3>
+<figure>
+  <img src="../img/arm_model__top.png" width="820" alt="arm_model: Simulink blok modeli" loading="lazy">
+  <figcaption>Tesis (iki kütle + boşluk + yerçekimi), sensör (nicemleme, gecikme, gürültü) ve kontrolcü ayrı bloklar. Betikle aynı denklemleri ve aynı çözücüyü kullanıyor. <code>open('arm_model.slx')</code></figcaption>
+</figure>
+
+<h3>Modeller birbirini doğruluyor</h3>
+<figure>
+  <img src="../img/overlay.png" width="900" alt="Betik, Simulink ve Simscape modellerinin üst üste zaman yanıtları" loading="lazy">
+  <figcaption>Aynı iki koşulda betik, Simulink ve Simscape eğrileri üst üste. Alt satır farkı gösteriyor: Simulink − betik tam sıfır, Simscape − betik en çok 0,89° (8 s sonunda, kalıcı salınımda) ve 0,029°.</figcaption>
+</figure>
+<p>Motorun elektrik tarafı eklenmiş betik (beşinci durum: akım) de aynı biçimde Simscape elektrik modeliyle karşılaştırıldı: 30/60/90° × \(r_{gs}\) 0,9/1,3, iki sensör düzeyi, sürücü kipleri 1–3 olmak üzere 36 hücre; 30'u ölçütü sağladı. Sönen hücrelerde ve 60–90°'deki salınan hücrelerde sınıf aynı, genlik ve frekans farkı ≤ %0,5. Tutmayan hücrelerin hepsi 30° / \(r_{gs}\) 1,3'te, kritik sınırın çok üstünde ve gerilim zamanın %35–50'sinde doyumda; orada yalnız sınıf etiketi değişiyor, genlik ve frekans yine %0,02–1,8 içinde uyuşuyor.</p>
+
+<h3>İkizde sanal tanılama deneyi</h3>
+<figure>
+  <img src="../img/D3_Ks.png" width="900" alt="İkizde tanılama deneyi: kol taraması, dişli sapması ve sapma-tork ilişkisi" loading="lazy">
+  <figcaption>Düzenek için tasarlanan bir tanılama deneyi ikizde koşuldu: kol 20–160° arasında yavaşça taranıyor, yerçekimi torku değiştikçe dişli sapması (φ − θ) değişiyor. Eğimden dişli sertliği, kaymadan boşluk çıkıyor; gerçekçi sensörle sertlik ≈ %1 hatayla bulunuyor.</figcaption>
+</figure>
+<p>Bütün tanılama dizisi D1–D5 (motor sabitleri, statik sürtünme, dişli sertliği ve yerçekimi torku, boşluk, temas sönümü) ikizde koşuldu; doğruluklar <a href="#donanim">donanım planında</a>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="esp32">
+<h2><span class="num">7</span>ESP32 gerçeklemesi</h2>
+<p>Kart: ESP32 (klasik ESP32-D0WD-V3, 240 MHz'te 2 çekirdek, tek duyarlıklı FPU), CP2102 USB köprüsü. Firmware: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/firmware"><code>firmware/</code></a> (PlatformIO, Arduino-ESP32); MATLAB tarafı: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/6_esp32"><code>simulation/6_esp32/</code></a>. Çalışma notları: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/esp32.tr.md"><code>notes/esp32.tr.md</code></a>.</p>
+
+<div class="tw"><table>
+<tr><th>Adım</th><th>Yapılan</th><th>Sonuç</th></tr>
+<tr><td>1 · Ortam</td><td>PlatformIO, 921 600 baud yükleme, FPU denetimi</td><td>100 000 float çarp-topla 6,3 ms'de</td></tr>
+<tr><td>2 · Seri protokol</td><td>İkili paket <code>A5 5A</code> + tür + sıra + uzunluk + yük + CRC16-CCITT</td><td>1,5 Mbaud, gidiş-dönüş p50 0,88 ms, 0 hata</td></tr>
+<tr><td>3 · 1 kHz görev</td><td>Donanım zamanlayıcısı → çekirdek 1'de kontrol görevi, çekirdek 0'da iletişim, kayıt tamponu</td><td>Periyot sapması ≤ ~10 µs, 0 kaçan kesme</td></tr>
+<tr><td>4 · C++'a çeviri</td><td><code>control.cpp</code> içinde kontrolcü, gözlemci, yüz kestirici; açık çevrim eşdeğerlik testi</td><td>Kararlar 42/42 + 42/42 aynı, adım 3,5 µs</td></tr>
+<tr><td>5 · PIL</td><td>Kart MATLAB ikizini adım kilitli sürüyor, MATLAB kontrolcüsü gölge olarak koşuyor</td><td>84 senaryo, 672 085 paket, H7 42/42 + 42/42, 0 kayıp örnek</td></tr>
+<tr><td>6 · Kartta ikiz</td><td>Tesis modeli + kontrolcü ESP32'de gerçek zamanlı</td><td>42/42, döngü bütçesinin %19'u</td></tr>
+</table></div>
+
+<h3>Seri hat</h3>
+<div class="tw"><table>
+<tr><th class="n">baud</th><th class="n">RTT p50</th><th class="n">p99</th><th class="n">en uzun</th><th class="n">paket/s (akış)</th><th class="n">kayıp / hata</th></tr>
+<tr><td class="n">921 600</td><td class="n">1,19 ms</td><td class="n">1,39 ms</td><td class="n">3,30 ms</td><td class="n">2374</td><td class="n">0 / 0</td></tr>
+<tr><td class="n">1 000 000</td><td class="n">1,12 ms</td><td class="n">1,33 ms</td><td class="n">3,36 ms</td><td class="n">2620</td><td class="n">0 / 0</td></tr>
+<tr><td class="n"><strong>1 500 000</strong></td><td class="n"><strong>0,88 ms</strong></td><td class="n"><strong>1,06 ms</strong></td><td class="n">2,13 ms</td><td class="n">3274</td><td class="n">0 / 0</td></tr>
+</table></div>
+<figure class="mid">
+  <img src="../img/serial_timing.png" width="720" alt="Farklı baud hızlarında seri gidiş-dönüş süresi dağılımı" loading="lazy">
+  <figcaption>32 baytlık bir PIL paketinin gidiş-dönüş süresi. 2 Mbaud CP2102 üzerinden çalışmadı.</figcaption>
+</figure>
+<ul>
+  <li><strong>MATLAB'ın <code>serialport()</code>'u PIL için kullanılamıyor:</strong> her yanıt ~15,7 ms sürüyor, bu Windows'un 1/64 s'lik zamanlayıcı tıkı. MATLAB içinden .NET <code>System.IO.Ports.SerialPort</code> (bloklayan okuma) ile ~1 ms'ye iniyor.</li>
+  <li><strong>Kartta bayt bayt <code>Serial.read()</code> darboğazdı</strong> (her çağrıda bir kilit); toplu okuma 921 600'de RTT'yi 1,65'ten 1,13 ms'ye indirdi.</li>
+  <li>Kalan ~0,4 ms USB'den ve sürücüden geliyor, baud hızıyla küçülmüyor.</li>
+</ul>
+
+<h3>1 kHz kontrol görevi</h3>
+<div class="tw"><table>
+<tr><th>Koşul</th><th class="n">|periyot sapması| p99</th><th class="n">en büyük</th><th class="n">uyanma gecikmesi p50 / p99</th><th class="n">kaçan</th></tr>
+<tr><td>A: sessiz hat, adım ~19 µs</td><td class="n">0,012 µs</td><td class="n">6,7 µs</td><td class="n">8,5 / 8,5 µs</td><td class="n">0</td></tr>
+<tr><td>B: yankı trafiği, adım ~19 µs</td><td class="n">6,7 µs</td><td class="n">9,6 µs</td><td class="n">8,5 / 13,9 µs</td><td class="n">0</td></tr>
+<tr><td>C: yankı trafiği, adım ~300 µs</td><td class="n">6,4 µs</td><td class="n">9,2 µs</td><td class="n">8,5 / 14,0 µs</td><td class="n">0</td></tr>
+</table></div>
+<figure class="mid">
+  <img src="../img/loop_timing.png" width="720" alt="1 kHz döngü zamanlaması: periyot sapması ve uyanma gecikmesi" loading="lazy">
+  <figcaption>Ortalama periyot tam 1000,0000 µs; sapmalar yalnız uyanma titremesinden, periyodun ≤ %1'i.</figcaption>
+</figure>
+
+<h3>Eşdeğerlik ve PIL</h3>
+<div class="tw"><table>
+<tr><th>PIL, 84 senaryo</th><th class="n">sürtünmeli</th><th class="n">sürtünmesiz</th></tr>
+<tr><td>H7 PIL / referans</td><td class="n">42/42 / 42/42</td><td class="n">42/42 / 42/42</td></tr>
+<tr><td>en kötü |e| PIL / referans</td><td class="n">0,178° / 0,177°</td><td class="n">0,002° / 0,002°</td></tr>
+<tr><td>B13 en büyük PIL / referans</td><td class="n">0,324° / 0,324°</td><td class="n">0,296° / 0,296°</td></tr>
+<tr><td>kart ve gölge kararları 8000 örnekte aynı</td><td class="n">42/42</td><td class="n">42/42</td></tr>
+<tr><td>en büyük |u<sub>kart</sub> − u<sub>gölge</sub>|</td><td class="n">3,6e-7 N·m</td><td class="n">3,0e-7 N·m</td></tr>
+<tr><td>kartta adım ortalama / en uzun</td><td class="n">3,46 / 9,40 µs</td><td class="n">3,48 / 9,27 µs</td></tr>
+</table></div>
+<p>Yapay girişle 1 kHz görevde algoritmanın adımı ortalama 3,66 µs (p99 4,10 µs), bütçenin %0,4'ü. İkizin kendisi kartta koşturulunca (float, hedefe göre durum) aynı sonuç ölçütleri çıktı (42/42, B13 ~0,01° içinde); sürtünmeliyken döngü bütçesinin %19'u, sürtünmesizken %8'i. Bazı ayrık kararlar float ve double yuvarlaması yüzünden bir örnek kayıyor, hiçbir sonucu değiştirmiyor.</p>
+<p>Yolda çıkan pratik bir bulgu: ara sıra bir yanıt bir sonraki istek gelene kadar seri hatta takılı kalıyordu; neden USB/PC yolunda, MATLAB tarafı bir eşzamanlama adımı ve 2 s'lik zaman aşımıyla sağlamlaştırıldı.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="donanim">
+<h2><span class="num">8</span>Donanım planı (tasarlandı, kurulmadı)</h2>
+<div class="callout status"><p>Bu bölüm <strong>tasarlanan ama hiç kurulmayan, deneyleri yapılmayan</strong> düzeneği anlatıyor. Benzetimler ona göre kurulduğu için burada duruyor.</p></div>
+<figure>
+  <img src="../img/architecture_hardware.svg" width="900" alt="Donanım mimarisi: güç ve mekanik yol, ölçüm, kontrol ve kayıt" loading="lazy">
+  <figcaption>Üst sıra güç ve mekanik yol (adaptör → DRV8874 → INA228 → motor → boşluk kaplini → kol mili → kol). Orta sıra ölçüm: motor arka milinde AS5600 (kontrolcünün gördüğü), TMP117 sıcaklık, kol milinde AS5600 (yalnız doğrulama). Alt sıra ESP32 1 kHz kontrol döngüsü ve bilgisayar.</figcaption>
+</figure>
+<div class="tw"><table>
+<tr><th>Blok</th><th>Seçim</th><th>Görev</th></tr>
+<tr><td>Motor</td><td>JGB37-520 12 V 1:30, enkoderli</td><td>Sürüş; dişli kutusu boşluğun kaynaklarından biri</td></tr>
+<tr><td>Sürücü</td><td>DRV8874</td><td>PWM'den motor gerilimi, donanım akım sınırı (2,3 A durma akımı TB6612'nin sınırının üstünde)</td></tr>
+<tr><td>Besleme</td><td>Mean Well 12 V 3 A</td><td>Düşük dalgalanma; ucuz adaptörün dalgalanması doğrudan torka geçer</td></tr>
+<tr><td>Kontrol birimi</td><td>ESP32-DevKitC</td><td>1 kHz döngü, donanım enkoder sayacı, 20 kHz PWM, FPU</td></tr>
+<tr><td>Motor tarafı açı</td><td>Motor arka milinde AS5600 (I²C-0, 1 MHz) + Hall enkoder</td><td>Kontrolcünün gördüğü tek konum: kol tarafında 0,0029°, çok turlu sayım yazılımda</td></tr>
+<tr><td>Kol tarafı açı</td><td>Kol milinde ikinci AS5600 (I²C-1, 400 kHz)</td><td>Yalnız doğrulama ve hakem, kontrolcüye hiç girmiyor</td></tr>
+<tr><td>Akım</td><td>INA228 (I²C-0)</td><td>Gözlemci için tork kestirimi \(k_t i\); ısınma ve doyum</td></tr>
+<tr><td>Sıcaklık</td><td>TMP117 × 2 (I²C-1)</td><td>Sargı direnci ve sürtünme kayması</td></tr>
+<tr><td>Mekanik</td><td>Ayarlanabilir boşluklu kaplin, Ø8 mil, 2 × 608 rulman, çerçeve, değiştirilebilir uç kütlesi</td><td>Boşluk, yerçekimi ve sürtünme düğmeleri</td></tr>
+</table></div>
+<details>
+<summary>Yazılım mimarisi</summary>
+<figure>
+  <img src="../img/architecture_software.svg" width="900" alt="Yazılım mimarisi: firmware görevleri, PC betikleri ve modeller" loading="lazy">
+  <figcaption>ESP32'deki firmware görevleri, PC'deki deney ve kayıt betikleri ve modeller. Ayrıntı: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/architecture.tr.md"><code>notes/architecture.tr.md</code></a>.</figcaption>
+</figure>
+</details>
+
+<h3>Planlanan deneyler</h3>
+<div class="tw"><table>
+<tr><th>#</th><th>Kurulum</th><th>Ne</th><th>Çıktı</th><th>İkizdeki doğruluk</th></tr>
+<tr><td>D0</td><td>Kalibrasyon</td><td>Enkoder yönü ve sayımı, AS5600 tur sayımı ve doğrusallığı, akım sıfırı, döngü zamanlaması, akım sınırı</td><td>Sensör ölçekleri</td><td>—</td></tr>
+<tr><td>D1</td><td>Kol sökülü</td><td>Açık çevrim, 0,25 Hz gerilim sinüsü</td><td>\(K_m, R_a, J_M, b_M, F_c\)</td><td>\(K_m\) %0,05, \(J_M\) %0,5, \(b_M\) %1,4, \(F_c\) %1</td></tr>
+<tr><td>D2</td><td>Kol sökülü</td><td>0,02 Hz yavaş tork sinüsü</td><td>\(F_s\)</td><td>%1–2,5</td></tr>
+<tr><td>D3</td><td>Kol takılı</td><td>Referans sinüsü 90° ± 70°</td><td>\(K_s\), \(mg\ell\), sensör sıfırı</td><td>\(K_s\) %0,5–1, \(mg\ell\) %0,1</td></tr>
+<tr><td>D4</td><td>Kol takılı</td><td>Referans sinüsü 0° ± 60°</td><td>\(r\)</td><td>%0,2</td></tr>
+<tr><td>D5</td><td>Motor dişlisi kilitli</td><td>90°'de vurma testi</td><td>\(c_s\), \(J_L\)</td><td>\(c_s\) %3,5, \(J_L\) %0,5</td></tr>
+<tr><td>D6</td><td>Kol takılı</td><td>Açı × kazanç taraması, her noktada 3 başlangıç sapması</td><td>Salınım sınırı</td><td>—</td></tr>
+<tr><td>D7</td><td>179–181°</td><td>Yüz kestirici, 42 senaryo × 3 tekrar + edilgen karşılaştırma</td><td>H7, B12, B13</td><td>42/42</td></tr>
+</table></div>
+<p>Tanılama (D1–D5) ≈ 30 dakikalık kayıt sürecekti. Protokol ve geçerlilik ölçütleri: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/experiment_protocol.tr.md"><code>notes/experiment_protocol.tr.md</code></a>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="sinirlar">
+<h2><span class="num">9</span>Sınırlar ve açık kalanlar</h2>
+<p>Proje Kasım 2026 sonunda <strong>benzetim çalışması olarak kapatıldı</strong>. Donanım siparişi verilmedi, gerçek dişlide deney yapılmadı. Bu yüzden aşağıdaki her sonuç bir benzetim sonucu ve fiziksel düzenekte doğrulanmadı.</p>
+
+<h3>Elde edilenler</h3>
+<ul>
+  <li><strong>Problemin tanımı ve ölçüsü:</strong> kol dik yukarıda (ve dik aşağıda) yerçekimi ön yükü kayboluyor; yanlış yüz ≈ 3° kalıcı hata bırakıyor; belirsiz bant 180°'nin ±1°'si.</li>
+  <li><strong>Literatür ve patent taraması:</strong> bu yüzü çevrim içi, yalnız motor sinyalleriyle kestiren bir çalışma bulunamadı. Açık daraldı ama kapanmadı.</li>
+  <li><strong>Yüz kestirici</strong> (olay yakalama + yoklama + yumuşak geçiş): sürtünmeli ikizde 42/42 ve 210/210; en iyi patent kuralı 120/210, literatürdeki en iyi kestirici 186/210.</li>
+  <li><strong>Gömülü gerçekleme:</strong> C++ kodu ESP32'de 1 kHz'te koşuyor, MATLAB ile aynı kararları veriyor.</li>
+  <li><strong>Dijital ikiz:</strong> betik, Simulink ve Simscape modelleri birbirini doğruluyor; tanılama deneyleri ikizde sınandı.</li>
+  <li><strong>Ek yöntem:</strong> boşluğun zamanla büyümesini (aşınma) yalnız motor sinyaliyle izleyen tam geçiş yoklaması (B3).</li>
+</ul>
+
+<h3>İşe yaramadığı ya da sınırlı kaldığı yerler</h3>
+<ul>
+  <li><strong>Sürtünmesiz dişlide katkı yok:</strong> basit tork işareti kuralı da tam başarılı. Katkı yalnız sürtünmeli dişlide.</li>
+  <li><strong>Tam 180° düzeltilemiyor:</strong> yüz bilinse bile kol karşı yüze düşebiliyor; istekler 179,5° / 180,5°'ye kaydırılıyor.</li>
+  <li><strong>Net torku sıfır eklemler:</strong> yatay ya da tam dengelenmiş eklemde kolu bir yüze bastıran tork yok, kestirilecek yüz de yok. Tek motorla kontrol yoluyla ön yük kurulamıyor.</li>
+  <li><strong>Sürtünme bilgisine duyarlı:</strong> sürtünme 1,5 kat fazla tahmin edilirse sonuç 210/210'dan 159/210'a düşüyor.</li>
+  <li><strong>Model dışı etkiler:</strong> güçlü cogging (≥ 0,5 \(F_c\)) bütün yöntemleri çökertiyor; birkaç orta düzey hata birlikte olunca sonuç 123/210'a iniyor.</li>
+  <li><strong>Mekanik ön yük de çözüm değil:</strong> makas dişli ancak çok büyük ön yükle (anma torkunun ≥ %73'ü) tutuyor, o zaman da sürtünme bedeli sonucu bozuyor.</li>
+</ul>
+
+<h3>Yapılmayanlar</h3>
+<ul>
+  <li>Fiziksel düzenek, tanılama ve 180° deneyleri. Benzetim sonuçlarının gerçek dişlide geçerli olup olmadığı bilinmiyor.</li>
+  <li>Makas dişli ön yükünün zamanla gevşemesi senaryosu.</li>
+  <li>B3'te temas eşiğinin çevrim içi uyarlanması (sürtünme duyarlılığına önerilen çare).</li>
+  <li>Yatay ya da dengelenmiş eklemde hedefe hep aynı yönden yaklaşma. Önerildi, denenmedi.</li>
+</ul>
+
+<div class="callout"><span class="label">Değerlendirme</span><p>Araştırma her zaman temiz bir olumlu sonuçla bitmiyor. Burada yöntem dar ama gerçek bir köşe durumunu (sürtünmeli dişli, kol dik yukarıda) benzetimde çözüyor; aynı benzetimler yöntemin nerede işe yaramadığını da açıkça gösterdi. Fiziksel doğrulama yapılmadığı için sonuçlar bir tasarım çalışması olarak okunmalı.</p></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="calistir">
+<h2><span class="num">10</span>Kendin çalıştır</h2>
+<p><strong>Gereken:</strong> MATLAB (R2026b ile denendi). <code>presentation_demo</code> için ek araç kutusu gerekmez. Modelleri açmak için Simulink ve Simscape (+ Simscape Multibody) gerekir.</p>
+<p><strong>Adım 1: kodu indir.</strong> GitHub'daki yeşil <strong>Code</strong> düğmesi → <strong>Download ZIP</strong> → arşivi aç (klasörün adı <code>dc-motor-robot-arm-main</code>), ya da:</p>
+<pre><code>git clone https://github.com/SafakSahinn/dc-motor-robot-arm.git</code></pre>
+<p><strong>Adım 2: gösterimi MATLAB'da çalıştır.</strong></p>
+<pre><code>cd(fullfile(getenv('USERPROFILE'), 'Downloads', 'dc-motor-robot-arm-main', 'simulation', '5_planning'))
+presentation_demo</code></pre>
+<p>Yolu kodu açtığın yere göre düzelt, ya da <strong>Current Folder</strong> panelinde <code>simulation/5_planning</code> klasörüne gidip <code>presentation_demo</code> yaz. Windows'ta "Tümünü ayıkla" çoğu zaman iç içe bir klasör oluşturur; <code>cd</code> hata verirse klasör adını iki kez ekle.</p>
+<p><strong>Beklenen çıktı</strong> (≈ 10 s):</p>
+<pre><code>=== Yüz kestirici gösterimi: 42 senaryo, AS5600 + 1 kHz + gecikme + gürültü, sürtünmeli ikiz
+  Basit yöntem (akımın işareti)    : 20 / 42 senaryo geçti   (en kötü kalıcı hata 3.24°, 3 s)
+  Yüz kestirici (olay + yoklama)   : 42 / 42 senaryo geçti   (en kötü kalıcı hata 0.21°, 3 s)</code></pre>
+<p><a href="#sonuclar">Sonuçlar</a>'daki gibi altı panelli bir şekil açılır.</p>
+<div class="tw"><table>
+<tr><th>Ne</th><th>Dosya</th><th>Nasıl</th></tr>
+<tr><td>Gösterim (yukarıdaki)</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/simulation/5_planning/presentation_demo.m"><code>simulation/5_planning/presentation_demo.m</code></a></td><td><code>presentation_demo</code> (dosya yazmaz)</td></tr>
+<tr><td>README animasyonları</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/simulation/5_planning/presentation_animation.m"><code>presentation_animation.m</code></a></td><td>≈ 1 dk, <code>assets/</code> içindeki dosyaların üzerine yazar</td></tr>
+<tr><td>Öteki README şekilleri</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/readme_figures"><code>simulation/readme_figures/</code></a></td><td><code>model_screenshots</code>, <code>overlay_data</code> + <code>python overlay_plot.py</code>, <code>ident_figure</code></td></tr>
+<tr><td>Dijital ikizin çekirdeği</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/simulation/arm_sim.m"><code>simulation/arm_sim.m</code></a></td><td><code>edit ../arm_sim.m</code></td></tr>
+<tr><td>Simulink / Simscape modelleri</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/simulink"><code>simulation/simulink/</code></a></td><td><code>open('../simulink/sm_arm_model.slx')</code></td></tr>
+<tr><td>Genişletilmiş değerlendirme (B1–B3)</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/7_comparison"><code>simulation/7_comparison/</code></a></td><td>betikler ve <code>*_log.txt</code> sonuç günlükleri</td></tr>
+<tr><td>ESP32 firmware</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/firmware"><code>firmware/</code></a></td><td>PlatformIO projesi</td></tr>
+</table></div>
+<p class="muted small">Araştırma betikleri (<code>face_estimator</code>, <code>mode1_estimator</code>, B1–B3 taramaları) uzun sürer ve günlük dosyalarının üzerine yazar. Hızlı bir bakış için <code>presentation_demo</code> kullan.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="depo">
+<h2><span class="num">11</span>Depo ve çalışma notları</h2>
+<pre><code>dc-motor-robot-arm/
+├── README.md, BENIOKU.md      # özet sayfa (İngilizce / Türkçe)
+├── docs/                      # bu site
+├── assets/                    # README'deki şekiller ve animasyonlar
+├── simulation/
+│   ├── arm_sim.m              # dijital ikiz: iki kütle + boşluk + yerçekimi + kontrol + sensörler
+│   ├── setup_options.m        # düzenek parametre takımları (her yerde 'D' düzeneği)
+│   ├── parameters.m           # temel fiziksel parametreler
+│   ├── classify_regime.m      # bir koşuyu sınıflar (oturdu, salınıyor, kayıyor)
+│   ├── 5_planning/            # yüz kestirici: belirsiz bant, üst sınır, kestirici, dayanıklılık, gösterim
+│   ├── 6_esp32/               # seri protokol, PIL, kartta ikiz
+│   ├── 7_comparison/          # genişletilmiş değerlendirme B1–B3
+│   ├── readme_figures/        # kalan README şekillerinin betikleri
+│   └── simulink/              # Simulink / Simscape / Multibody modelleri ve karşılaştırmalar
+├── firmware/                  # ESP32 C++ kodu (kontrolcü, gözlemci, yüz kestirici, protokol)
+├── notes/                     # çalışma notları (İngilizce + Türkçe *.tr.md)
+├── literature/                # tarama sorguları, tarama özetleri, okuma notları, patent taraması
+└── matlab/, latex/, figures/  # temel model (ek)</code></pre>
+<div class="tw"><table>
+<tr><th>Çalışma notu</th><th>İçerik</th></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/framing.tr.md">framing.tr.md</a></td><td>Çerçeve kararları, hipotezler ve ölçütler, 1–5c iş sıraları (belirsiz bant, üst sınır, kestirici, duyarlılık, akım gürültüsü, sürtünme kayması, gerilim sürüşü)</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/simulation_B1_B3.tr.md">simulation_B1_B3.tr.md</a></td><td>Genişletilmiş değerlendirme: B1, B1 PIL, B2, açıklar, B1-L, B1-M, B1-G, B3</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/esp32.tr.md">esp32.tr.md</a></td><td>ESP32 adımları 1–6: protokol, zamanlama, C++'a çeviri, PIL, kartta ikiz</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/architecture.tr.md">architecture.tr.md</a></td><td>Donanım ve yazılım planı, bağlantılar, kalibrasyon</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/experiment_protocol.tr.md">experiment_protocol.tr.md</a></td><td>Tanılama ve 180° deney protokolü (D0–D7)</td></tr>
+</table></div>
+<p class="muted small">Dosya ve klasör adları İngilizce; notların İngilizce sürümleri <code>*.md</code>, Türkçeleri <code>*.tr.md</code>. Kod yorumları ve ekran çıktıları Türkçe.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="ek">
+<h2>Ek: temel model</h2>
+<p>Başlangıç noktası: dişli kutusu olmadan doğrudan DC motorla sürülen tek eklemli kolun doğrusal olmayan durum uzayı modeli. Motor değerleri CTMS kılavuzundaki örnek motordan alındı [1]. Açı \(\theta\) dik aşağıdan ölçülüyor.</p>
+<figure>
+  <img src="../img/model_schematic.png" width="760" alt="Temel modelin fiziksel şeması" loading="lazy">
+</figure>
+<p><strong>Durumlar, giriş, çıkış:</strong> \(x_1 = \theta\) (kol açısı), \(x_2 = \dot\theta\) (açısal hız), \(x_3 = i\) (sargı akımı), \(u = V\) (motor gerilimi), \(y = \theta\). Üç durum, bir giriş, bir çıkış: SISO, doğrusal olmayan (\(\sin\theta\) yüzünden), zamanla değişmeyen.</p>
+<p><strong>Hareket denklemleri</strong> (motor denklemleri [1]'den, yerçekimi terimi Hespanha'nın ters sarkaç örneğindeki gibi [2]):</p>
+<div class="math-block">$$J\ddot\theta = K i - b\dot\theta - mg\ell\sin\theta, \qquad J = J_m + m\ell^2, \qquad L\frac{di}{dt} = V - R i - K\dot\theta$$</div>
+<p><strong>Durum uzayı biçimi:</strong></p>
+<div class="math-block">$$\dot x_1 = x_2, \qquad \dot x_2 = \frac{K x_3 - b x_2 - mg\ell\sin x_1}{J}, \qquad \dot x_3 = \frac{u - R x_3 - K x_2}{L}, \qquad y = x_1$$</div>
+<div class="tw"><table>
+<tr><th>Parametre</th><th>Anlamı</th><th>Değer</th></tr>
+<tr><td>\(J_m\)</td><td>rotor eylemsizliği</td><td>0,01 kg·m²</td></tr>
+<tr><td>\(b\)</td><td>sürtünme katsayısı</td><td>0,1 N·m·s</td></tr>
+<tr><td>\(K\)</td><td>motor sabiti (\(K_t = K_e\))</td><td>0,01 N·m/A</td></tr>
+<tr><td>\(R\), \(L\)</td><td>sargı direnci, endüktansı</td><td>1 Ω, 0,5 H</td></tr>
+<tr><td>\(m\), \(\ell\)</td><td>uç kütlesi, kol uzunluğu</td><td>0,05 kg, 0,1 m</td></tr>
+<tr><td>\(J\)</td><td>toplam eylemsizlik \(J_m + m\ell^2\)</td><td>0,0105 kg·m²</td></tr>
+</table></div>
+<p>Sayısal olarak: \(\dot x_2 = 0.952\,x_3 - 9.52\,x_2 - 4.67\sin x_1\) ve \(\dot x_3 = 2\,u - 2\,x_3 - 0.02\,x_2\). Kolu yatay tutmak \(mg\ell/K \approx 4,9\) A, dururken ≈ 4,9 V gerektiriyor; 12 V besleme rahatça yetiyor.</p>
+<figure>
+  <img src="../img/model_block_diagram.png" width="760" alt="Temel modelin blok diyagramı" loading="lazy">
+</figure>
+<p><strong>90°'de doğrusallaştırma.</strong> Denge noktası \(x^{eq} = (\theta_0, 0, 4.9\sin\theta_0)\), \(u^{eq} = 4.9\sin\theta_0\) V. 90°'de Jacobian'daki tek duruma bağlı terim \(-4.67\cos x_1\) sıfırlanıyor:</p>
+<div class="math-block">$$A = \begin{bmatrix} 0 & 1 & 0\\ 0 & -9.52 & 0.952\\ 0 & -0.02 & -2\end{bmatrix}, \qquad B = \begin{bmatrix} 0\\ 0\\ 2\end{bmatrix}, \qquad C = \begin{bmatrix} 1 & 0 & 0\end{bmatrix}$$</div>
+<p>Özdeğerler 0, −9,52 ve −2,00: bu noktada yerçekiminin kolu geri çeken etkisi kayboluyor.</p>
+<p><strong>Açık çevrim benzetimi.</strong> Sabit denge gerilimiyle (4,905 V) 80°'den bırakılan kol 90°'ye doğru çok yavaş yaklaşıyor, 90°'de bırakılan kıpırdamıyor, 100°'den bırakılan uzaklaşıp tam tur atıyor ve 90°'ye (450°) geri geliyor. Masanın kenarındaki bir bilye gibi: sabit gerilim kolu 90°'de tutmaya yetmiyor, geri besleme gerekiyor. Gerçek düzenekte dişli kutusu olacağı için model, ana projede kullanılan boşluklu iki kütleli modele genişletildi.</p>
+<figure>
+  <img src="../img/model_open_loop.png" width="720" alt="Temel modelin açık çevrim cevabı" loading="lazy">
+</figure>
+<pre><code>cd matlab
+open_loop      % ode45 açık çevrim benzetimi + özdeğerler
+animation      % 2B kol animasyonu -> figures/model_animation.gif</code></pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="kaynaklar">
+<h2>Kaynaklar</h2>
+<ol>
+  <li>B. Messner, D. Tilbury, R. Hill, <em>Control Tutorials for MATLAB and Simulink</em>, "DC Motor Speed: System Modeling", University of Michigan.</li>
+  <li>J. P. Hespanha, <em>Linear Systems Theory</em>, Princeton University Press, 2009.</li>
+  <li>Neubauer, Gattringer, Müller, Steinhauser, Höbarth, "A two-stage calibration method for industrial robots with joint and drive flexibilities," <em>Mechanical Sciences</em>, 6, 191–201, 2015.</li>
+  <li>M. Ruderman, M. Iwasaki, "Sensorless torsion control of elastic-joint robots with hysteresis and friction," <em>IEEE Trans. Ind. Electron.</em>, 63(3), 1889–1899, 2016.</li>
+  <li>M. Ruderman, L. Fridman, "Model-free sliding-mode-based detection and estimation of backlash in drives with single encoder," <em>IEEE Trans. Control Syst. Technol.</em>, 28(2), 812–818, 2020.</li>
+  <li>D. Gebler, J. Holtz, "Identification and compensation of gear backlash without output position sensor in high-precision servo systems," <em>IECON '98</em>, cilt 2, 662–666, 1998.</li>
+  <li>Giovannitti, Nabavi, Squillero, Tonda, "A virtual sensor for backlash in robotic manipulators," <em>J. Intelligent Manufacturing</em>, 33, 1921–1937, 2022.</li>
+  <li>A. Ghaffari, E. Mohammadiasl, "Calculating the frequency of oscillation for servo axes distressed by clearance or preloading," <em>IEEE/ASME Trans. Mechatronics</em>, 18(3), 2013.</li>
+  <li>Patentler: Toyoda JPH07200018A (1993), Lenze US12259034B2, Comau US11602838B2, KUKA DE102017211549A1, Panasonic WO2026074901A1.</li>
+</ol>
+<p>Tam liste ve okuma notları: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/literature/reading_notes.md"><code>literature/reading_notes.md</code></a>.</p>
+</section>
+
+<footer>
+  <strong>Şafak Şahin</strong> · 2026 · <a href="https://github.com/SafakSahinn/dc-motor-robot-arm">GitHub'daki kaynak</a> · <a href="../" hreflang="en">English</a>
+</footer>
+
+</main>
+</div>
+</body>
+</html>

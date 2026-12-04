@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensorless Backlash Contact-Face Estimation for a Geared DC-Motor Robot Arm</title>
+<meta name="description" content="Completed simulation study: estimating which backlash face a geared DC-motor arm rests on at 180°, from motor current and motor angle only. MATLAB/Simulink/Simscape digital twin and ESP32 processor-in-the-loop.">
+<link rel="alternate" hreflang="tr" href="tr/">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<script defer src="site.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand">Backlash contact-face estimation</span>
+  <span class="spacer"></span>
+  <span class="lang"><strong>English</strong> · <a href="tr/" hreflang="tr">Türkçe</a></span>
+  <a class="gh" href="https://github.com/SafakSahinn/dc-motor-robot-arm">GitHub repository</a>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="toc-title">Contents</div>
+  <ol>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#problem">1. Problem</a></li>
+    <li><a href="#background">2. Literature and patents</a></li>
+    <li><a href="#method">3. Method</a></li>
+    <li><a href="#results">4. Results</a></li>
+    <li><a href="#extended">5. Extended evaluation</a>
+      <ol>
+        <li><a href="#b1">B1 · patent rules</a></li>
+        <li><a href="#b2">B2 · mechanical preload</a></li>
+        <li><a href="#gaps">Gaps and θ* search</a></li>
+        <li><a href="#b1l">B1-L · academic methods</a></li>
+        <li><a href="#b1m">B1-M · unmodelled effects</a></li>
+        <li><a href="#b1g">B1-G · near-zero net torque</a></li>
+        <li><a href="#b3">B3 · wear tracking</a></li>
+      </ol>
+    </li>
+    <li><a href="#twin">6. Digital twin</a></li>
+    <li><a href="#esp32">7. ESP32 implementation</a></li>
+    <li><a href="#hardware">8. Hardware plan (not built)</a></li>
+    <li><a href="#limitations">9. Limitations and open work</a></li>
+    <li><a href="#run">10. Run it yourself</a></li>
+    <li><a href="#repo">11. Repository and notes</a></li>
+    <li><a href="#appendix">Appendix: base model</a></li>
+    <li><a href="#references">References</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="overview">
+<h1>Sensorless Backlash Contact-Face Estimation for a Geared DC-Motor Robot Arm</h1>
+<p class="subtitle">A completed simulation study: MATLAB, Simulink and Simscape digital twin, and ESP32 processor-in-the-loop runs.</p>
+
+<p class="lead">When a single-joint arm points straight up (≈ 180°), gravity stops pressing the gear teeth together, so it is no longer clear which face of the gear backlash the arm rests on. This project designs an algorithm that estimates that face <strong>using only the motor current and motor angle, with no sensor on the arm</strong>. In the digital twin it passes all 42 test scenarios (a simple current-sign rule passes 20), and it runs on an ESP32.</p>
+
+<figure>
+  <img src="img/face_estimator.gif" width="720" alt="Arm at 180 degrees: the simple rule picks the wrong face and drifts by 3 degrees, the face estimator stays on target">
+  <figcaption>The arm at 180°, same conditions for both methods. Red: the simple rule that looks at the sign of the current decides on the wrong face at 4.8 s and drifts by ≈ 3°. Blue: the face estimator stays on target. Deviation is drawn 10× larger.</figcaption>
+</figure>
+
+<div class="callout status">
+  <span class="label">Status: completed as a simulation study (October–November 2026)</span>
+  <p>All results come from the digital twin (MATLAB, Simulink, Simscape) and from processor-in-the-loop runs on an ESP32 board. <strong>No physical rig was built and no experiments were run on a real gearbox.</strong> What worked, where the method fails and what is left open: <a href="#limitations">Limitations and open work</a>.</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="v">42 / 42</div><div class="k">scenarios around 180° passed (simple rule: 20 of 42)</div></div>
+  <div class="stat"><div class="v">3° → 0.2°</div><div class="k">steady-state error when the arm was on the wrong face</div></div>
+  <div class="stat"><div class="v">0 / 114</div><div class="k">backlash oscillations in the angle × gain sweep (motor-side loop)</div></div>
+  <div class="stat"><div class="v">4 µs</div><div class="k">one step of the algorithm on the ESP32 (1 kHz loop)</div></div>
+</div>
+
+<dl class="facts">
+  <dt>Tools</dt><dd>MATLAB R2026b, Simulink, Simscape (Multibody, Electrical), ESP32 (C++, PlatformIO)</dd>
+  <dt>Try it</dt><dd>one command, <code>presentation_demo</code> (see <a href="#run">Run it yourself</a>)</dd>
+  <dt>Rig modelled</dt><dd>12 V gear motor 1:30, 15 cm arm, ≈ 3° backlash, AS5600 on the motor's rear shaft, INA228 current sensor, DRV8874 driver, ESP32 at 1 kHz</dd>
+  <dt>Source</dt><dd><a href="https://github.com/SafakSahinn/dc-motor-robot-arm">github.com/SafakSahinn/dc-motor-robot-arm</a> (code, models, logs and the full working notes)</dd>
+</dl>
+
+<p class="muted small">This site is a longer version of the repository README. It adds the intermediate results, parameter values and design decisions from the working notes in <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/notes"><code>notes/</code></a>. Every number is taken from those notes and the result logs.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="problem">
+<h2><span class="num">1</span>Problem</h2>
+
+<h3>Backlash as a dead zone, gravity as a preload</h3>
+<p>The gearbox between the motor and the arm has ≈ 3° of backlash (half width \(r = 1.5^\circ\)). When the motor reverses, it turns freely through this gap and the arm does not follow: a <strong>dead-zone</strong> nonlinearity.</p>
+<p>Because the arm rotates in a vertical plane, the gravity torque \(mg\ell\sin\theta\) keeps pressing the gear against one face. It acts like a natural <strong>preload</strong> (much like the bias that removes crossover distortion in a class-AB amplifier):</p>
+<ul>
+  <li><strong>90° (arm horizontal):</strong> the preload is at its maximum and the contact face is known.</li>
+  <li><strong>180° (arm pointing up):</strong> the preload is zero. The arm may rest on either end of the gap. If the controller assumes the wrong face, the arm settles <strong>≈ 3°</strong> away from its target.</li>
+</ul>
+<figure class="narrow">
+  <img src="img/dead_zone.svg" width="470" alt="Gear transfer characteristic: dead zone and preload">
+  <figcaption>Transfer characteristic of the gear. Gravity moves the operating point out of the dead zone (90°); at 0° and 180° the operating point sits in the middle of the dead zone.</figcaption>
+</figure>
+<p>Angle convention throughout: 0° hanging, 90° horizontal, 180° straight up. The model has two inertias (motor rotor \(J_M\), referred to the arm side through the ratio \(N\), and arm \(J_L\)) joined by a gear spring \(K_s\) with backlash \(2r\).</p>
+
+<div class="tw"><table>
+<tr><th>Quantity (rig "D", used throughout)</th><th>Value</th></tr>
+<tr><td>Gear ratio \(N\)</td><td>30</td></tr>
+<tr><td>Arm</td><td>15 cm rod, 20 g, tip mass chosen so that \(J_L = J_M\)</td></tr>
+<tr><td>Gravity torque amplitude \(mg\ell\)</td><td>0.240 N·m</td></tr>
+<tr><td>Half backlash \(r\)</td><td>1.5° (gap ≈ 3°)</td></tr>
+<tr><td>Gear stiffness \(K_s\)</td><td>10 N·m/rad</td></tr>
+<tr><td>Coulomb / static friction \(F_c\) / \(F_s\) (arm side)</td><td>0.04 / 0.06 N·m</td></tr>
+<tr><td>Motor torque limit (arm side)</td><td>0.49 N·m</td></tr>
+<tr><td>Controller</td><td>P–PI (Ghaffari structure), \(r_{gs} = 0.5\) by default, 1 kHz</td></tr>
+</table></div>
+<p class="tcap">Parameters from <code>simulation/setup_options.m</code> and the working notes.</p>
+
+<h3>First step: close the loop on the motor side</h3>
+<p>The first version of the controller fed back the arm angle. Backlash inside the loop then produces self-excited oscillations (limit cycles), the subject of the original framing of this study. Moving the position loop to the motor side (the controller sees only \(\varphi/N\)) removes them, and a steady-state error the size of the backlash appears instead. P–PI, 0–180° × \(r_{gs}\) 0.20–0.70, initial deviation 1°:</p>
+<div class="tw"><table>
+<tr><th>Position source</th><th>Oscillating cells</th><th>Steady-state arm error</th></tr>
+<tr><td>Arm (old, ideal)</td><td class="n">10 / 114 (all at 0° and 180°)</td><td>≈ 0 (at most 0.27°)</td></tr>
+<tr><td>Motor (ideal)</td><td class="n">0 / 114</td><td>mean 2.25°, at most 2.89° (at 90°)</td></tr>
+<tr><td>Motor (0.27° quantised encoder)</td><td class="n">3 / 114</td><td>mean 2.16°, at most 2.88°</td></tr>
+</table></div>
+<details>
+<summary>Effect of backlash in the 3D physical model (animation)</summary>
+<figure class="mid">
+  <img src="img/backlash_oscillation.gif" width="560" alt="Backlash oscillation in the Simscape Multibody model" loading="lazy">
+  <figcaption>Simscape Multibody model with the arm at 90°: if the controller feeds back the arm angle, backlash produces a sustained oscillation (≈ 142 ms period). Closing the loop on the motor side removes this oscillation; what remains is the contact-face ambiguity at 180°.</figcaption>
+</figure>
+</details>
+
+<h3>Second step: an offset table removes the error, except at 180°</h3>
+<p>The steady-state error is predictable: half the backlash plus the gear deflection. So the motor is sent to</p>
+<div class="math-block">$$\varphi_{ref} = \theta_{ref} + s\cdot r + \frac{mg\ell\sin\theta_{ref}}{K_s}, \qquad s = \pm 1 \text{ (contact face)}$$</div>
+<p>with \(s = \operatorname{sign}(\sin\theta_{ref})\). This is a known method (Neubauer 2015). Over 0–180° × \(r_{gs}\) 0.3/0.5/0.7 (63 cells) none oscillates:</p>
+<div class="tw"><table>
+<tr><th>Table</th><th>10–170° steady-state error (mean / max)</th><th>180°</th></tr>
+<tr><td>No offset</td><td>2.43° / 2.88°</td><td>−1.54°</td></tr>
+<tr><td>Full model, ideal encoder</td><td>0.000° / 0.000°</td><td><strong>+3.07°</strong></td></tr>
+<tr><td>Full model, 0.27° encoder</td><td>0.13° / 0.27° (one encoder step)</td><td>+3.21°</td></tr>
+<tr><td>\(r\) 20 % wrong</td><td>0.30° / 0.31° (error ≈ Δr, constant)</td><td>+3.38° or −0.31°</td></tr>
+<tr><td>\(K_s\) 20 % wrong</td><td>0.15–0.23° / 0.23–0.34° (largest at 90°)</td><td>+3.07°</td></tr>
+</table></div>
+<p><strong>180° is the only open point.</strong> The preload is zero, and which face the arm tips onto depends on the dynamics. When the table assumes the wrong face the error becomes \(2r \approx 3^\circ\), worse than no offset at all.</p>
+
+<h3>The ambiguous band, and why the current sign is blind</h3>
+<p>With friction (\(F_c\) 0.04, \(F_s\) 0.06 N·m), 170–180° in 0.25° steps, six run types:</p>
+<ul>
+  <li><strong>The wrong face appears only within 1° of 180°</strong> (from 179° when approaching from above, from 179.5–180° from below), with error ≈ \(2r\) ≈ 3.1–3.4°. Below 179° gravity always rests the arm on the correct face, so the face is known from the target. The band where estimation is needed is \(|\theta - 180^\circ| \le 1^\circ\).</li>
+  <li><strong>The sign of the current at rest is blind there.</strong> At rest \(u = \tau_s + \tau_f\) with \(|\tau_f| \le F_s\), so \(\operatorname{sign}(u)\) is certain only when \(mg\ell|\sin\theta| > F_s\): an analytic blind band of ±14.5°. In the ±1° band the torque holding the arm on a face is ≤ 0.004 N·m, a tenth of \(F_c\). Passive estimation ("look at the sign of the current") cannot work on this rig.</li>
+  <li><strong>But the tipping event leaves a trace on the motor side.</strong> When the arm crosses the gap and hits the opposite face, the gear torque drops to −0.07 N·m (larger than \(F_c\)) and the motor torque swings from +0.046 to −0.026 N·m within 30 ms. The sign at rest is blind, the <em>impact</em> is observable. This is the starting point of the method.</li>
+</ul>
+
+<h3>Exactly 180° cannot be held, even with a perfectly known face</h3>
+<p>An upper-bound run in which the offset uses the twin's <em>true</em> contact face shows that the 180° target itself is a switching surface: the integrator pushes the arm past 180°, gravity reverses, the arm falls across the gap, the face flips, the offset jumps by \(2r\), and the cycle repeats (a slow ~4 s hunt, up to ≈ 3.5°). At 179–179.5° and 180.5–181° the true face lowers the error from ≈ 3.2° to ≤ 0.36°; within ±0.25° the result is unreliable. Hence the <strong>target shift rule</strong>: a request with \(|\theta_{ref} - 180^\circ| &lt; 0.5^\circ\) is moved to 179.5° or 180.5°, depending on the side the arm comes from. The same run showed that without friction a step change of face makes its own relay-like oscillation (~2 Hz, ±3°), so the face change in the offset must be a ramp.</p>
+
+<div class="callout">
+  <span class="label">Success criteria used throughout</span>
+  <ul>
+    <li><strong>H7:</strong> mean |error| over the last 1 s ≤ 0.5° (relative to the shifted target), maximum |error| over the last 1 s ≤ 1°, final face correct.</li>
+    <li><strong>B12:</strong> the final face is correct in every scenario (majority of contact samples in the last 1 s).</li>
+    <li><strong>B13:</strong> largest arm motion during probing and the following 0.3 s ≤ 0.5°.</li>
+  </ul>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="background">
+<h2><span class="num">2</span>Background: literature and patents</h2>
+<p>About 50 papers were read in full (IEEE Xplore, Web of Science, OpenAlex, Semantic Scholar, arXiv) and about 50 patents were screened (Google Patents, Espacenet; English, Chinese and Japanese queries). Notes on every source: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/literature/reading_notes.md"><code>literature/reading_notes.md</code></a>; patent and forward-citation search: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/literature/expansion_2026-11-21.md"><code>literature/expansion_2026-11-21.md</code></a>.</p>
+<figure class="mid">
+  <img src="img/literature_groups.svg" width="660" alt="Four groups in the literature and where this work sits" loading="lazy">
+  <figcaption>Four groups of earlier work and where this project sits.</figcaption>
+</figure>
+<div class="tw"><table>
+<tr><th>Group</th><th>What it does</th><th>What is missing</th></tr>
+<tr><td><strong>1 · Oscillation analysis</strong>: Ghaffari 2013 (TMECH), Kollár–Stépán 2002 (CDC)</td><td>Shows that preload prevents oscillation and that backlash causes oscillation in an inverted pendulum (180°)</td><td>Describes the problem, does not solve it</td></tr>
+<tr><td><strong>2 · Observer-based compensation</strong>: DOB / ESO works (Wang 2024, Horng 2006)</td><td>Compensates backlash with a disturbance observer</td><td>No gravity</td></tr>
+<tr><td><strong>3 · Motor-side measurement</strong>: Gebler–Holtz 1998 (IECON), Ruderman–Iwasaki 2016 (TIE), Giovannitti 2022 (JIM)</td><td>Estimates backlash or gear torque from motor signals only, with torque pulses or observers</td><td>Does not estimate which face the arm rests on</td></tr>
+<tr><td><strong>4 · Steady-state correction</strong>: Neubauer 2015 (Mech. Sci.)</td><td>Picks the face from the sign of the motor torque and adds an offset to the target</td><td>Undefined when torque = 0, i.e. exactly at 180°</td></tr>
+</table></div>
+
+<h3>Patents</h3>
+<p>Industry handles the face question either in hardware (spring or scissor gears, a second motor, an output-side encoder) or with rules that <em>assume</em> the face from the command:</p>
+<ul>
+  <li><strong>Toyoda 1993</strong> (JPH07200018A): sign of the gravity torque, otherwise direction of motion.</li>
+  <li><strong>Lenze 2019</strong> (US12259034B2): counting torque zero crossings, with hysteresis.</li>
+  <li><strong>Panasonic 2024 application</strong> (WO2026074901A1): when gravity is small, take the face from the speed direction.</li>
+  <li>Also screened: Comau US11602838B2, KUKA DE102017211549A1.</li>
+</ul>
+<p>None of them estimates the face online from motor signals alone. These three rule types are rebuilt and compared in <a href="#b1">B1</a>.</p>
+
+<h3>The gap and the contribution</h3>
+<p>No work was found that finds the contact face at zero gravity torque <strong>without an arm sensor, using only motor current and motor angle</strong>. Nothing new was invented: the torque observer and small torque pulse from group 3 are applied where the rule of group 4 breaks down.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>In the literature</th><th>In this project</th></tr>
+<tr><td>Motor-side loop + angle-dependent offset table</td><td>Known (Neubauer 2015)</td><td>Used as the baseline</td></tr>
+<tr class="hl"><td>Face estimation at 180° from motor signals only</td><td>Not found</td><td>Main contribution</td></tr>
+<tr><td>Online identification of backlash and gear stiffness</td><td>Partly done (Giovannitti 2022)</td><td>Out of scope, measured once</td></tr>
+</table></div>
+<details>
+<summary>How the framing changed during the study</summary>
+<p>The study started (October 2026) as an <em>analysis</em> question: predicting the angle-dependent backlash limit-cycle boundary with describing functions and a digital twin. In a review with the advisor (5 November 2026) the weight moved to <em>design</em>: first angle-scheduled gains, then, once the motor-side loop had removed the oscillation altogether, the face ambiguity at 180°. The decision kept as the final framing: base = motor-side loop + offset table (known, cited); main contribution = face estimation at zero gravity torque from motor signals only; online identification of \(r\) and \(K_s\) out of scope (measured once with a known method). The reasoning, the archived options and the literature check of each step are in <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/framing.md"><code>notes/framing.md</code></a>.</p>
+</details>
+</section>
+
+<!-- ============================================================ -->
+<section id="method">
+<h2><span class="num">3</span>Method</h2>
+<figure>
+  <img src="img/solution_block.svg" width="900" alt="Block diagram: offset table, controller, driver, motor, gear backlash, arm; the face estimator infers the face from motor signals and feeds the offset table" loading="lazy">
+  <figcaption>Green block: the contribution (face estimator). Orange block: the source of the problem. The arm angle sensor (dashed) is not in the control loop; it is used only for validation.</figcaption>
+</figure>
+<p>The motor is commanded to \(\varphi_{ref} = \theta_{ref} + s \cdot r + mg\ell\sin\theta_{ref}/K_s\). Between 10° and 175° the face \(s\) follows from the sign of gravity; around 180° the face estimator chooses it. The estimator sees only the motor angle (quantised), the torque (from the INA228 current) and its own state, never the arm angle.</p>
+
+<div class="cards">
+  <div class="card"><h4>1 · Event detection</h4><p>When the arm hits the other face of the gap, the impact leaves a trace in the motor torque; a motor-side torque observer catches it.</p></div>
+  <div class="card"><h4>2 · Probing</h4><p>If the impact is too small to show up, the motor gives a small torque push and checks which face the arm is on, like a ping sent when no reply has arrived.</p></div>
+  <div class="card"><h4>3 · Soft switching</h4><p>When the face changes, the offset changes along a 0.5 s ramp, not as a step, to avoid a relay-like oscillation.</p></div>
+</div>
+
+<h3>Torque observer (shared part)</h3>
+<p>Motor-side model \(J_M\ddot\varphi = u - b_M\dot\varphi - d\), with \(d = \tau_f + \tau_s\) (friction plus gear torque). A Luenberger observer with a triple pole at \(2\pi\cdot 40\) rad/s estimates speed \(\hat w\) and disturbance \(\hat d\). Friction is known only as an interval: while the motor turns \(\tau_f = \operatorname{sign}(\hat w)\cdot[F_c, F_s]\), at rest \([-F_s, F_s]\). From this follows an interval \([lo, hi]\) for the gear torque. The same \(\hat w\) is also the speed used by the P–PI controller on the board (tested: H7 42/42 in both twins, observer bandwidth margin 30–50 Hz).</p>
+
+<h3>Event detection</h3>
+<p>If the gear-torque interval keeps zero outside it with a margin of 0.015 N·m for 10 ms, the face is set to that sign. It catches impacts and any motion that transmits torque. Its blind spot: if stiction holds the motor, an impact that does not exceed \(F_s\) is invisible (a "quiet landing").</p>
+
+<h3>Probing</h3>
+<p>While the target is inside the band (\(|\theta_{target} - 180^\circ| \le 1^\circ\)) and the motor has been at rest for 0.5 s, the controller is frozen and an <em>absolute</em> push of 0.12 N·m is applied towards the believed gap. If the observer's gear torque estimate in the push direction exceeds 0.04 N·m there is contact; if the motor first travels 0.5° freely, the belief was right. The motor then returns to its start with bang-bang (push back, brake), switching to braking at 60 % of the travel so as not to throw the arm over the top at 1 kHz. After a face change it probes again once the motor has settled (at most 6 times).</p>
+
+<h3>Soft switching and target shift</h3>
+<p>The face in the offset moves to the new estimate along a 0.5 s ramp (from −1 to +1). Requests for exactly 180° are shifted to 179.5° or 180.5° depending on the side the arm comes from: even with a perfectly known face, gravity changes sign at 180° and can drop the arm onto the opposite face. This is a limit of the approach.</p>
+
+<details>
+<summary>Three observations from the design work</summary>
+<ol>
+  <li>During probing, "is there contact?" cannot be answered by travel time. The gear spring is soft (\(K_s\) = 10 N·m/rad): even in contact the motor advances almost as if free for the first 20–30 ms while the spring compresses. What tells them apart is the observer's gear torque estimate (≈ 0.1 N·m in contact, ≈ 0 in the gap).</li>
+  <li>The probing torque must not be added on top of the holding torque. At rest the integrator can lean on friction and push \(u\) up to 0.06 N·m; the push must be an absolute torque.</li>
+  <li>"Motor at rest" does not mean the arm has stopped. With a 0.3 s wait, probing started while the arm was still falling through the gap at 5°/s; with 1 s the fine encoder saw stick–slip jitter and never declared rest. 0.5 s was chosen, and the rest decision uses a speed estimate filtered at 10 Hz so that encoder noise does not block probing.</li>
+</ol>
+</details>
+
+<p>A later addition (<a href="#gaps">θ* search</a>): if the face estimate flips twice within ~2 s while the reference is still, the target is shifted by at most 0.5° until the hunting stops. It only acts during face hunting and leaves all other runs unchanged.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="results">
+<h2><span class="num">4</span>Results</h2>
+<figure>
+  <img src="img/results_42scenarios.png" width="900" alt="presentation_demo output: simple rule versus face estimator in three scenarios" loading="lazy">
+  <figcaption>Output of <code>presentation_demo</code> (realistic conditions: AS5600 on the motor shaft, 1 kHz, sensor delay and noise, friction). Top: deviation of the arm from its target; red simple rule, blue face estimator, dotted lines ±0.5° pass band. Bottom: grey true contact face (from the arm sensor, reference only), blue the estimate.</figcaption>
+</figure>
+
+<h3>The 42 scenarios</h3>
+<p>Requests 179, 179.25, 179.75, 180, 180.25, 180.75 and 181° (the middle ones shifted to 179.5/180.5° by the target shift rule), the arm starting ±1.1° away from both directions, and three disturbance cases: none, a 0.05 N·m, 20 ms load impulse on the arm towards 180° at t = 3 s, and a wrong initial face. 7 × 2 × 3 = 42 scenarios.</p>
+
+<h3>Estimator variants against encoder resolution</h3>
+<p>First comparison, controller and estimator at 10 kHz (H7 passed out of 42; "upper bound" uses the twin's true face and is a reference only):</p>
+<div class="tw"><table>
+<tr><th>Friction</th><th>Encoder</th><th class="n">table</th><th class="n">upper bound</th><th class="n">passive</th><th class="n">event</th><th class="n">probing</th><th class="n">event+probing</th><th class="n">event+probing, step</th></tr>
+<tr><td>with</td><td>ideal</td><td class="n">10</td><td class="n">42</td><td class="n">20</td><td class="n">42</td><td class="n">42</td><td class="n"><strong>42</strong> (0.18°)</td><td class="n">42</td></tr>
+<tr><td>with</td><td>0.017°</td><td class="n">10</td><td class="n">42</td><td class="n">20</td><td class="n">38</td><td class="n">24</td><td class="n"><strong>42</strong> (0.17°)</td><td class="n">42</td></tr>
+<tr><td>with</td><td>0.27°</td><td class="n">10</td><td class="n">42</td><td class="n">23</td><td class="n">17</td><td class="n">2</td><td class="n"><strong>4</strong></td><td class="n">3</td></tr>
+<tr><td>with</td><td>AS5600 (0.0029°)</td><td class="n">10</td><td class="n">42</td><td class="n">20</td><td class="n">42</td><td class="n">31</td><td class="n"><strong>42</strong> (0.18°)</td><td class="n">42</td></tr>
+<tr><td>without</td><td>ideal</td><td class="n">4</td><td class="n">4</td><td class="n">42</td><td class="n">42</td><td class="n">42</td><td class="n"><strong>42</strong> (0.00°)</td><td class="n">8</td></tr>
+<tr><td>without</td><td>0.017°</td><td class="n">4</td><td class="n">4</td><td class="n">42</td><td class="n">42</td><td class="n">20</td><td class="n"><strong>42</strong> (0.02°)</td><td class="n">12</td></tr>
+<tr><td>without</td><td>0.27°</td><td class="n">7</td><td class="n">7</td><td class="n">33</td><td class="n">42</td><td class="n">10</td><td class="n"><strong>37</strong> (0.54°)</td><td class="n">20</td></tr>
+<tr><td>without</td><td>AS5600 (0.0029°)</td><td class="n">4</td><td class="n">4</td><td class="n">42</td><td class="n">42</td><td class="n">38</td><td class="n"><strong>42</strong> (0.03°)</td><td class="n">7</td></tr>
+</table></div>
+<p class="tcap">Worst steady-state error in brackets. The upper bound fails without friction because it switches the face as a step (relay-like oscillation).</p>
+<ul>
+  <li><strong>Passive sign(u) does not work with friction: 20/42.</strong> When the integrator leans on stiction, \(u\) rises to ≈ 0.06 N·m while the gear torque is 0.003 N·m.</li>
+  <li><strong>The two parts complement each other.</strong> Event alone misses quiet landings; probing alone cannot see falls caused by the correcting motion until the next probe.</li>
+  <li><strong>The ramp is essential without friction:</strong> with a step 8/42, with the ramp 42/42.</li>
+  <li><strong>Encoder resolution decides:</strong> the motor's own 0.27° Hall encoder is too coarse (4/42). Hardware decision: an AS5600 on the motor's rear shaft (12 bit × N = 30 → 0.0029° on the arm side). There is still no sensor on the arm side.</li>
+</ul>
+
+<h3>Realistic timing: 1 kHz, delay and noise</h3>
+<p>AS5600 on the motor shaft, delay 0.4 ms, noise 0.043° RMS on the motor shaft. Two settings were tuned for 1 kHz (braking at 60 % of the probing return, rest decision on a 10 Hz filtered speed):</p>
+<div class="tw"><table>
+<tr><th>Friction</th><th>Run</th><th class="n">passive</th><th class="n">event+probing (old)</th><th class="n">event+probing tuned</th></tr>
+<tr><td>with</td><td>10 kHz</td><td class="n">20</td><td class="n">42 (B13 0.28°)</td><td class="n">42 (0.36°)</td></tr>
+<tr><td>with</td><td>1 kHz</td><td class="n">20</td><td class="n">42 (0.23°)</td><td class="n">42 (0.33°)</td></tr>
+<tr><td>with</td><td>1 kHz + 0.4 ms delay + noise</td><td class="n">20</td><td class="n">41 (probing never starts)</td><td class="n"><strong>42</strong> (0.43°)</td></tr>
+<tr><td>with</td><td>hard: 1 ms delay + 3× noise</td><td class="n">10</td><td class="n">37</td><td class="n"><strong>42</strong> (0.38°)</td></tr>
+<tr><td>without</td><td>1 kHz</td><td class="n">42</td><td class="n">30 (1.05°)</td><td class="n">42 (0.28°)</td></tr>
+<tr><td>without</td><td>1 kHz + delay</td><td class="n">42</td><td class="n">16 (3.54°)</td><td class="n">42 (0.30°)</td></tr>
+<tr><td>without</td><td>hard</td><td class="n">4</td><td class="n">42</td><td class="n">42 (0.29°)</td></tr>
+</table></div>
+<p class="tcap">Selected rows; out of 42, B13 in brackets. With the tuned estimator the steady-state error is ≤ 0.21° in every row.</p>
+
+<h3>Sensitivity to parameters (one change at a time)</h3>
+<div class="tw"><table>
+<tr><th>Quantity</th><th>Safe range (with friction; 42/42 and B13 ≤ 0.5°)</th><th>Where it breaks</th><th>Twin identification accuracy</th></tr>
+<tr><td>\(mg\ell\) (true)</td><td>×0.8–1.2</td><td>—</td><td>0.1 %</td></tr>
+<tr><td>\(K_s\) (true)</td><td>×0.8–1.2</td><td>—</td><td>0.5–1 %</td></tr>
+<tr><td>\(r\) (true)</td><td>×0.9–1.2</td><td>×0.8: 21/42</td><td>0.2 %</td></tr>
+<tr><td>\(F_c\) (known to the observer)</td><td>×0.5–1.2</td><td>×1.3: B13 3.6°; ×1.5: 31/42</td><td>1 %</td></tr>
+<tr><td>\(F_s\) (known)</td><td>×0.5–1.5</td><td>—</td><td>1–2.5 %</td></tr>
+<tr><td>\(J_M\) (known)</td><td>×0.8–1.3</td><td>×0.7: 33/42; ×1.5: B13 3.65°</td><td>0.5 %</td></tr>
+<tr><td>\(b_M\) (known)</td><td>×0.5–1.5</td><td>—</td><td>1.4 %</td></tr>
+</table></div>
+<p>The estimator is independent of the load and the gear stiffness (around 180° the gravity part of the offset is ≈ 0.02°). The sensitive directions are one-sided: believing the backlash larger than it is, and overestimating friction. On hardware \(\hat F_c\) would be set slightly low (×0.9).</p>
+
+<h3>Current measurement, friction drift and voltage drive</h3>
+<div class="tw"><table>
+<tr><th>Study</th><th>Outcome</th></tr>
+<tr><td><strong>INA228 current as the observer's torque</strong> (window 0.54 ms, delay 0.1 ms, current loop 500 Hz)</td><td>42/42, B13 0.33°. Noise safe up to 0.02 N·m RMS, ≈ 20× the expected ≈ 0.001 N·m; read delay safe up to 2 ms; offset safe within ±0.01 N·m; \(k_t\) error ×0.9–1.1</td></tr>
+<tr><td><strong>Friction drifting during the run</strong> (\(\hat F_c\) = 0.9 × nominal)</td><td>True friction ×0.5–1.5, fixed or ramping: 42/42 in every row, B13 ≤ 0.57°. Combined ±10–20 % errors at the corners: 21–42/42; at realistic corners (\(r\) ±5 %, \(\hat J_M\) ±10 %) 7 of 8 corners 42/42</td></tr>
+<tr><td><strong>Voltage drive (mode 1) with the motor's electrical side</strong></td><td>42/42 in every nominal case, peak current 0.37 A, no voltage saturation. Back-EMF damping widens the fragile corners slightly (326 → 320 of 336); back-EMF compensation with \(\hat w\) recovers it</td></tr>
+<tr><td><strong>Controller speed from the observer</strong> instead of the true speed</td><td>42/42 in both twins, B13 ≤ 0.32°, no gain retuning</td></tr>
+</table></div>
+<p>Details for each row: work items 1–5c in <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/framing.md"><code>notes/framing.md</code></a>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="extended">
+<h2><span class="num">5</span>Extended evaluation</h2>
+<p>In the final round (21–24 November 2026) the method was compared with earlier solutions and pushed to its limits on purpose. Common setup: rig D, P–PI \(r_{gs}\) 0.5, 1 kHz, AS5600 on the motor shaft (0.4 ms delay, 0.043° RMS noise), current loop 500 Hz. Notes: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/simulation_B1_B3.md"><code>notes/simulation_B1_B3.md</code></a>; scripts and logs: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/7_comparison"><code>simulation/7_comparison/</code></a>.</p>
+
+<div class="tw"><table>
+<tr><th>Study</th><th>Question</th><th>Short answer</th></tr>
+<tr><td><a href="#b1">B1</a></td><td>Do patent rules already do this?</td><td>With friction: best rule 120/210, proposed 210/210. Without friction the rules also reach 210</td></tr>
+<tr><td><a href="#b1l">B1-L</a></td><td>Published motor-signal estimators?</td><td>Best 186/210 (momentum observer with threshold = \(F_s\)), proposed 210</td></tr>
+<tr><td><a href="#b2">B2</a></td><td>Does a scissor gear make the estimator unnecessary?</td><td>Only at ≥ 73 % of rated torque, then friction cost breaks it</td></tr>
+<tr><td><a href="#b1m">B1-M</a></td><td>Effects missing from the model?</td><td>Cogging is the main risk (≥ 0.25 \(F_c\))</td></tr>
+<tr><td><a href="#b1g">B1-G</a></td><td>Joints with near-zero net torque?</td><td>No net torque, no face to estimate</td></tr>
+<tr><td><a href="#b3">B3</a></td><td>Can backlash growth be tracked?</td><td>Yes, ±0.05–0.2°; 3–6/12 → 12/12</td></tr>
+</table></div>
+
+<section id="b1">
+<h3>B1 · Patent rules versus the estimator</h3>
+<p><strong>Question.</strong> Do the rules in earlier patents (which <em>assume</em> the face from the command, the direction of rotation or the torque sign) already do what the estimator does around 179–181°? All methods use the same offset table and the same 0.5 s ramp; only the rule that picks \(s\) differs. The baseline rules were set up in their own favour: they see the ideal motor speed, and their dead band or hysteresis was swept over three values with the best reported.</p>
+<div class="tw"><table>
+<tr><th>Scenario</th><th>Definition</th></tr>
+<tr><td>base</td><td>step to the target from ±1.1° away</td></tr>
+<tr><td>a1 impulse</td><td>at t = 3 s, 0.05 N·m on the arm towards 180°, 20 ms</td></tr>
+<tr><td>a2 load</td><td>for t ≥ 3 s a constant 0.02 N·m pushing the arm to the other face (the correct final face changes)</td></tr>
+<tr><td>b oscillation</td><td>for t ≥ 3 s 0.01 N·m, 1 Hz sine; final face undefined, B12 only</td></tr>
+<tr><td>c approach</td><td>reference comes from 5° behind on a 2°/s ramp and stops</td></tr>
+<tr><td>d reversal</td><td>reference overshoots by 1.5°, comes back and stops</td></tr>
+</table></div>
+<p class="tcap">7 requests × 2 directions × 3 noise seeds = 42 runs per scenario; H7 total over base + a1 + a2 + c + d = 210.</p>
+<div class="tw"><table>
+<tr><th>Method</th><th class="n">With friction H7</th><th class="n">B12</th><th class="n">Frictionless H7</th><th class="n">B12</th></tr>
+<tr><td>Table (s = sign of gravity)</td><td class="n">60/210</td><td class="n">0.36</td><td class="n">42/210</td><td class="n">0.22</td></tr>
+<tr><td>Panasonic type (best)</td><td class="n">120/210</td><td class="n">0.55</td><td class="n">210/210</td><td class="n">0.96</td></tr>
+<tr><td>Toyoda type (best)</td><td class="n">120/210</td><td class="n">0.51</td><td class="n">198/210</td><td class="n">0.84</td></tr>
+<tr><td>Lenze type (best)</td><td class="n">120/210</td><td class="n">0.78</td><td class="n">210/210</td><td class="n">1.00</td></tr>
+<tr class="hl"><td>Proposed (event + probing)</td><td class="n">210/210</td><td class="n">0.99</td><td class="n">210/210</td><td class="n">0.99</td></tr>
+</table></div>
+<figure>
+  <img src="img/b1_comparison.png" width="900" alt="B1: patent rules compared with the proposed estimator" loading="lazy">
+  <figcaption>B1: patent rules and the proposed face estimator in the twin, with and without friction.</figcaption>
+</figure>
+<ul>
+  <li><strong>base, c:</strong> Panasonic and Toyoda 30/42. All lost runs are where the approach direction is opposite to the gravity face; even a slow approach does not set the resting face.</li>
+  <li><strong>a1 impulse:</strong> Table, Panasonic, Toyoda 0/42. The impulse throws the arm onto the other face; since the command direction does not change, the rule never corrects it. Lenze best 24/42.</li>
+  <li><strong>Lenze with friction, base 0/42:</strong> friction makes the torque sign ambiguous at rest, the rule keeps flipping, and the arm hunts with 3–6.6° peak to peak.</li>
+  <li><strong>Without friction the rules also succeed.</strong> The torque sign then equals the gear torque sign, and a simple rule is enough. The contribution holds only for a gear with friction.</li>
+  <li>The best setting of each rule depends on the plant (e.g. Panasonic 0.05 rad/s with friction, 0.01 without; wrong setting 30–54/210). The proposed method uses one setting for both.</li>
+</ul>
+<p><strong>On the board (PIL).</strong> The ESP32's C++ estimator drove the twin in the a2, b, c and d scenarios (a new packet carries a time-varying reference). H7 identical to MATLAB, B12 identical to three digits, discrete decisions identical sample by sample in runs without losses; the few divergences all come from Windows/USB stalls on the PC side (5 late replies in 896 thousand packets). Board step mean 3.5 µs, longest ~9 µs.</p>
+</section>
+
+<section id="b2">
+<h3>B2 · Mechanical preload (scissor gear) versus software</h3>
+<p><strong>Question.</strong> How far does mechanical preload remove the face ambiguity on this rig, and at what cost? Model: a one-sided scissor gear, main half with hard contact \(K_s\) at \(\delta = +r\), a spring-loaded half pressing from the other face with preload \(\tau_p\) and spring \(K_p = 0.1K_s\). Its friction cost is modelled as \(F_c, F_s \mathrel{+}= \mu_p\tau_p\) with \(\mu_p \in \{0, 0.25, 0.5\}\) swept (no source figure exists for this gear).</p>
+<p>Map: target angles 90–357.5° in 2.5° steps (108 angles), \(\tau_p \in\) {0, 0.03, 0.06, 0.12, 0.18, 0.24, 0.36, 0.48} N·m, 2 directions × 3 seeds, 7 scenarios, ~200 thousand runs. "Gear + table" is the best estimator-free code for a preloaded gear (the offset is the inverse of its static curve).</p>
+<div class="tw"><table>
+<tr><th>Controller</th><th class="n">\(\tau_p\)</th><th class="n">fric. μ 0</th><th class="n">μ 0.25</th><th class="n">μ 0.5</th><th class="n">frictionless μ 0</th><th class="n">μ 0.25</th><th class="n">μ 0.5</th></tr>
+<tr><td>Gearless + table (B1)</td><td class="n">0</td><td class="n">3726</td><td class="n">3726</td><td class="n">3726</td><td class="n">3720</td><td class="n">3720</td><td class="n">3720</td></tr>
+<tr class="hl"><td>Gearless + estimator</td><td class="n">0</td><td class="n">3879</td><td class="n">3879</td><td class="n">3879</td><td class="n">3873</td><td class="n">3873</td><td class="n">3873</td></tr>
+<tr><td>Upper bound</td><td class="n">0</td><td class="n">3888</td><td class="n">3888</td><td class="n">3888</td><td class="n">3843</td><td class="n">3843</td><td class="n">3843</td></tr>
+<tr><td>Gear + table</td><td class="n">0.03</td><td class="n">3639</td><td class="n">3642</td><td class="n">3639</td><td class="n">3636</td><td class="n">3636</td><td class="n">3642</td></tr>
+<tr><td>Gear + table</td><td class="n">0.06</td><td class="n">3606</td><td class="n">3591</td><td class="n">3591</td><td class="n">3603</td><td class="n">3609</td><td class="n">3612</td></tr>
+<tr><td>Gear + table</td><td class="n">0.12</td><td class="n">3561</td><td class="n">3528</td><td class="n">3492</td><td class="n">3522</td><td class="n">3558</td><td class="n">3555</td></tr>
+<tr><td>Gear + table</td><td class="n">0.18</td><td class="n">3411</td><td class="n">3384</td><td class="n">3072</td><td class="n">3396</td><td class="n">3402</td><td class="n">3405</td></tr>
+<tr><td>Gear + table</td><td class="n">0.24</td><td class="n">3636</td><td class="n">3636</td><td class="n">3105</td><td class="n">3642</td><td class="n">3639</td><td class="n">3615</td></tr>
+<tr><td>Gear + table</td><td class="n">0.36</td><td class="n">3888</td><td class="n">3528</td><td class="n">2289</td><td class="n">3888</td><td class="n">3888</td><td class="n">3006</td></tr>
+<tr><td>Gear + table</td><td class="n">0.48</td><td class="n">3888</td><td class="n">3276</td><td class="n">1041</td><td class="n">3888</td><td class="n">3849</td><td class="n">2088</td></tr>
+</table></div>
+<p class="tcap">H7 passed out of 3888 runs (6 scenarios excluding b).</p>
+<figure>
+  <img src="img/b2_map.png" width="900" alt="B2 map: angle times preload, H7 losses" loading="lazy">
+  <figcaption>B2: where the runs are lost on the angle × preload map. The loss band follows the static face change θ* (black lines) and moves from 180° and 360° towards 270° as the preload grows.</figcaption>
+</figure>
+<ol>
+  <li><strong>Preload does not remove the ambiguity, it moves it</strong> to the angle θ* where \(mg\ell\sin\theta^* = -\tau_p\).</li>
+  <li><strong>A soft spring region</strong> (not foreseen): where the arm sits on the preload spring (\(K_p\) = 1 N·m/rad), a 0.02 N·m load shifts it by 1.1°. This is why small and medium preload (3411–3642) is worse than no preload at all (3726).</li>
+  <li><strong>It only holds once \(\tau_p > mg\ell + d_{max}\)</strong> (here 0.30 N·m, i.e. ≥ 73 % of rated torque), far beyond the industrial rule of 10–30 %.</li>
+  <li><strong>Friction cost then breaks it:</strong> μ 0.25, \(\tau_p\) 0.48 gives 3276; μ 0.5 gives 2289 (0.36) and 1041 (0.48).</li>
+</ol>
+<figure>
+  <img src="img/b2_gearless.png" width="900" alt="B2: gearless table versus gearless estimator across angles" loading="lazy">
+  <figcaption>B2, no preload: the table loses runs around 180° and 360°, the estimator only a few.</figcaption>
+</figure>
+<div class="tw"><table>
+<tr><th>With friction, 30° ramp</th><th class="n">RMS current motion [A]</th><th class="n">RMS current hold [A]</th><th class="n">Energy [J]</th><th class="n">H7</th></tr>
+<tr><td>Gearless + estimator</td><td class="n">0.494</td><td class="n">0.483</td><td class="n">10.07</td><td class="n">24/24</td></tr>
+<tr><td>Gear \(\tau_p\) 0.36, μ 0</td><td class="n">0.498</td><td class="n">0.483</td><td class="n">10.02</td><td class="n">24/24</td></tr>
+<tr><td>Gear \(\tau_p\) 0.36, μ 0.25</td><td class="n">0.563</td><td class="n">0.488</td><td class="n">15.18 (+51 %)</td><td class="n">24/24</td></tr>
+<tr><td>Gear \(\tau_p\) 0.36, μ 0.5</td><td class="n">0.709</td><td class="n">0.635</td><td class="n">23.50 (+133 %)</td><td class="n">15/24</td></tr>
+<tr><td>Gear \(\tau_p\) 0.48, μ 0.5</td><td class="n">0.805</td><td class="n">0.690</td><td class="n">27.11 (+169 %)</td><td class="n">9/24</td></tr>
+</table></div>
+<figure>
+  <img src="img/b2_cost_friction.png" width="900" alt="B2 cost: current and energy with preload, plant with friction" loading="lazy">
+  <figcaption>B2 cost in the plant with friction (voltage drive with current loop and DRV8874 limit). Without preload-dependent friction the preload costs nothing; with it, motion energy rises by 51–169 %.</figcaption>
+</figure>
+<details>
+<summary>Cost figure for the frictionless base plant, and the Simscape cross-check</summary>
+<figure>
+  <img src="img/b2_cost_frictionless.png" width="900" alt="B2 cost, frictionless base" loading="lazy">
+  <figcaption>Same cost study with a frictionless base plant: at \(\tau_p\) 0.36 the energy goes from 8.89 to 12.15 J (μ 0.25) and 19.23 J (μ 0.5).</figcaption>
+</figure>
+<p>The scissor model was cross-checked in Simscape (5 angles × 3 preloads × 2 μ × 2 disturbances): regime class identical in 60/60 cells, amplitude and frequency within 1 %, largest |Δθ| 0.03°. At 200° with \(\tau_p\) 0.06 the spring region produces a 2.5 Hz, 1.43° limit cycle in both models.</p>
+</details>
+</section>
+
+<section id="gaps">
+<h3>Gaps of the estimator and the θ* search</h3>
+<p>All runs the gearless estimator lost in B2 are where the net static torque (gravity + external load) is small. Widening the probing region did not help (probing everywhere the net torque is small lost 141 runs with friction). What helped was generalising the 180° target shift: if the face estimate hunts while the reference is still, shift the target at 0.25°/s by at most 0.5° until the hunting stops. With a known load, a 0.275° shift removes the 175°/185° cycle (7.24° → 0.11°); the online search found a 0.035° shift enough.</p>
+<div class="tw"><table>
+<tr><th>Variant</th><th class="n">B2 with friction (3888)</th><th class="n">B2 frictionless (3888)</th><th class="n">B1 (210)</th></tr>
+<tr><td>180° band only (old)</td><td class="n">3879</td><td class="n">3873</td><td class="n">210 / 210</td></tr>
+<tr><td>θ* from a load estimate</td><td class="n">3879</td><td class="n">3873</td><td class="n">210 / 210</td></tr>
+<tr class="hl"><td>θ* search</td><td class="n">3879</td><td class="n">3885</td><td class="n">210 / 210</td></tr>
+</table></div>
+<p>Remaining: 12 of 7776 runs, all where the net torque is inside the friction interval or the arm hangs freely near 360° without loading the gear. This is an observability limit of any estimator that uses motor signals only. The search rule was also moved into the firmware: PIL 14/16 like MATLAB, decisions identical, old 84-scenario PIL still 84/84.</p>
+</section>
+
+<section id="b1l">
+<h3>B1-L · Published motor-signal-only estimators</h3>
+<p>Rebuilt in the same twin, with the same sensors and grids in their favour:</p>
+<ul>
+  <li><strong>L1 momentum observer</strong> (torque part of Ruderman–Iwasaki 2016's virtual sensor), face from the sign of the gear torque with hysteresis.</li>
+  <li><strong>L2 STA</strong> (Ruderman–Fridman 2019): model-free super-twisting differentiator detecting the impact, with and without the paper's sinusoidal excitation step.</li>
+  <li><strong>L3</strong> Neubauer 2015's rule, \(s = \operatorname{sign}(u)\) at rest.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>Method</th><th class="n">With friction</th><th class="n">Frictionless</th></tr>
+<tr><td>L1 momentum (best of grid)</td><td class="n">138</td><td class="n">210</td></tr>
+<tr><td>L1 with threshold ≥ \(F_s\)</td><td class="n">186</td><td class="n">210</td></tr>
+<tr><td>L2 STA</td><td class="n">71</td><td class="n">49</td></tr>
+<tr><td>L2 STA + excitation</td><td class="n">22</td><td class="n">46</td></tr>
+<tr><td>L3 sign(u)</td><td class="n">96</td><td class="n">210</td></tr>
+<tr><td>event only (ablation)</td><td class="n">210</td><td class="n">210</td></tr>
+<tr class="hl"><td>event + probing (proposed)</td><td class="n">210</td><td class="n">210</td></tr>
+</table></div>
+<p class="tcap">H7 out of 210. Cold start (initial belief reversed), with friction: event+probing 210, L1 best 163, Lenze 168, Panasonic 108, Toyoda 60, sign(u) 126, STA 69.</p>
+<ul>
+  <li><strong>Why STA fails here:</strong> it assumes the impact is impulse-like. With a soft gear (\(\sqrt{K_s/J_M}\) = 52.7 rad/s), an arm landing slowly at 180°, 1 kHz and 12-bit quantisation, the impact peak cannot be told from noise (peak ratio ≈ 1). In the paper's own example it is distinct only with hard contact and 0.1 ms sampling.</li>
+  <li><strong>Probing does not change the result with the AS5600.</strong> It matters with a coarser encoder and a wrong start: at 0.068°, event 165/138, event+probing 198/210. It is a safety net, not a requirement.</li>
+  <li><strong>Friction knowledge is the main hardware risk.</strong> Event+probing holds 210 with friction known between 0.5× and 1.25×; at 1.5× it drops to 159, at 2× to 41. Underestimating is harmless down to 0.5×.</li>
+</ul>
+</section>
+
+<section id="b1m">
+<h3>B1-M · Effects not in the model</h3>
+<p>Plant and sensor effects the estimator knows nothing about (worst cell for event+probing, out of 210):</p>
+<div class="tw"><table>
+<tr><th>Effect</th><th class="n">mild</th><th class="n">medium</th><th class="n">severe</th></tr>
+<tr><td>Cogging (0.1 / 0.25 / 0.5 \(F_c\))</td><td class="n">210</td><td class="n">186</td><td class="n">66</td></tr>
+<tr><td>Stribeck shape (\(v_s\) 0.01 / 0.2; \(F_s/F_c\) 1 / 2)</td><td class="n">210 / 210</td><td class="n">210</td><td class="n">183</td></tr>
+<tr><td>Position-dependent friction (±20 / 40 / 60 %)</td><td class="n">210</td><td class="n">201</td><td class="n">190</td></tr>
+<tr><td>Backlash varying with angle, once per output turn (±20 / 40 %)</td><td class="n">185</td><td class="n">84</td><td class="n"></td></tr>
+<tr><td>AS5600 harmonic error (0.25° / 0.5° / 1°)</td><td class="n">210</td><td class="n">210</td><td class="n">210</td></tr>
+<tr><td>Several medium effects together</td><td class="n" colspan="3">with friction 123, frictionless 182</td></tr>
+</table></div>
+<ul>
+  <li><strong>Varying backlash</strong> causes position shifts, not wrong faces: the estimator finds the face, the offset table uses the wrong \(r\). With an \(r(\theta)\) map in the table the shift disappears completely (84 → 192–210).</li>
+  <li><strong>Cogging dominates the combined case:</strong> removing it raises 123 to 186. A fine sweep puts the threshold between 0.2 and 0.25 \(F_c\), with a sharp edge.</li>
+  <li><strong>AS5600 error has no effect up to 2°</strong> on the motor shaft (208/210): after the 1:30 gear it is ≤ 0.07° on the arm side.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>Measured on the rig</th><th>Go</th><th>Caution</th><th>Stop / change hardware</th></tr>
+<tr><td>Backlash and its variation with angle</td><td>within ±20 % everywhere</td><td>±20–40 %: measure an \(r(\theta)\) map</td><td>—</td></tr>
+<tr><td>Cogging amplitude</td><td>≤ 0.2 \(F_c\)</td><td>0.2–0.25 \(F_c\)</td><td>≥ 0.5 \(F_c\)</td></tr>
+<tr><td>Position-dependent friction</td><td>≤ ±40 %</td><td>±40–60 %</td><td>not measured</td></tr>
+<tr><td>\(F_s/F_c\)</td><td>≤ 1.5</td><td>≈ 2</td><td></td></tr>
+<tr><td>Friction knowledge</td><td>0.5–1.25 × true</td><td></td><td>> 1.25×</td></tr>
+<tr><td>AS5600 angle error</td><td>≤ 2° (motor shaft)</td><td></td><td>> 2° not tried</td></tr>
+</table></div>
+<p class="tcap">Draft go/no-go criteria for the identification experiment that was planned but not run.</p>
+</section>
+
+<section id="b1g">
+<h3>B1-G · Joints with near-zero net torque</h3>
+<p>All earlier scenarios were on a vertical arm. Here the net static torque is close to zero at every angle:</p>
+<div class="tw"><table>
+<tr><th>Scenario</th><th>Outcome</th></tr>
+<tr><td><strong>1 · Horizontal joint</strong> (\(mg\ell\) = 0)</td><td>No method works: nothing presses the arm onto a face, so there is no face to estimate. A constant 0.02 N·m load makes every method correct. With arm bearing friction the arm stops somewhere in the gap (error 0 to \(2r\)); the apparent success of command-based rules there comes from an accidental preload leaning on bearing friction</td></tr>
+<tr><td><strong>2a · Counterweight</strong> (\(mg\ell\) × 0.1 and × 0.05)</td><td>45 / 120 / 270°: 180/180. A gravity torque as small as 30 % of \(F_c\) is enough to press the arm onto a face, and load-induced flips are caught. 180°: only the constant-load case passes (12/60)</td></tr>
+<tr><td><strong>2b · Spring balancing</strong> (residual \(\varepsilon\sin 2\theta\))</td><td>At a stable zero the estimator works; at an unstable zero (270°) the arm hunts and no method solves it. At large residual the offset needs the residual's deflection term (then fixed even with ±50 % error)</td></tr>
+<tr><td><strong>3 · External disturbance</strong></td><td>Event and event+probing 36/36 in every sine cell, temporary flips do not disturb them; persistent flips are caught. At 180° a constant load of only 0.12 \(F_c\) gives 12/12</td></tr>
+<tr><td><strong>Preload by control</strong></td><td>A single motor cannot create the preload: the reaction to a bracing torque can only come from an arm-side torque (friction, load, gravity). Deliberate bracing was tried numerically and did not help</td></tr>
+</table></div>
+<p>Conclusion: the estimator finds the face as long as there is one, and fails as the net torque that sets the face approaches zero.</p>
+</section>
+
+<section id="b3">
+<h3>B3 · Tracking backlash growth (wear)</h3>
+<p>If the backlash grows over time, can the offset table follow it from motor signals alone? A new full-traverse probe: between tasks, with the arm hanging at 0° (at 180° the arm falls during the traverse), the controller freezes and a slow path follower (0.1 rad/s) drives the motor to one face, the other face and back. \(2\hat r\) is the average of the two traverses minus the gear deflection, and a measurement is accepted only if the two traverses agree within 0.75° and the innovation is ≤ 0.3 \(r_N\).</p>
+<p>Task cycle: 16 s (5 s wait at 0° with one measurement, 4 s holds at 45° and 120°), 5 cycles, backlash growing linearly from 1.5° to 2.25° (+50 %).</p>
+<div class="tw"><table>
+<tr><th>Plant (motor friction, arm bearing \(F_{cL}\))</th><th class="n">fixed \(r_N\)</th><th class="n">absolute update</th><th class="n">difference update</th><th class="n">oracle</th></tr>
+<tr><td>friction, 0</td><td class="n">0.43°, 6</td><td class="n">0.07°, <strong>12</strong></td><td class="n">0.30°, 12</td><td class="n">0.16°, 12</td></tr>
+<tr><td>friction, 0.004</td><td class="n">0.45°, 6</td><td class="n">0.17°, <strong>12</strong></td><td class="n">0.06°, 12</td><td class="n">0.15°, 12</td></tr>
+<tr><td>friction, 0.01</td><td class="n">0.47°, 6</td><td class="n">0.11°, <strong>12</strong></td><td class="n">0.28°, 10</td><td class="n">0.12°, 12</td></tr>
+<tr><td>frictionless, 0</td><td class="n">0.61°, 3</td><td class="n">0.12°, <strong>12</strong></td><td class="n">0.43°, 9</td><td class="n">0.001°, 12</td></tr>
+<tr><td>frictionless, 0.004</td><td class="n">0.58°, 3</td><td class="n">0.28°, <strong>12</strong></td><td class="n">0.25°, 12</td><td class="n">0.02°, 12</td></tr>
+<tr><td>frictionless, 0.01</td><td class="n">0.56°, 6</td><td class="n">0.21°, <strong>12</strong></td><td class="n">0.15°, 12</td><td class="n">0.04°, 12</td></tr>
+</table></div>
+<p class="tcap">Mean |e| over the last two cycles, and H7 out of 12.</p>
+<figure>
+  <img src="img/b3_r_tracking.png" width="900" alt="B3: true backlash, tracked estimate and hold error over the task cycles" loading="lazy">
+  <figcaption>B3: the tracked backlash follows the true growing value; the hold error stays within the pass band.</figcaption>
+</figure>
+<ul>
+  <li>Absolute mode gives 12/12 in every plant (fixed table 3–6/12). Recommended default.</li>
+  <li>Weak point: friction knowledge. With \(F_{cN}\) × 1.25 contact is never found and tracking stops (a safe failure). With \(F_{cN}\) × 0.75 plus 3× noise the gate rejects every measurement and the table falls back to fixed.</li>
+  <li>The probe measures by leaving the arm inside the gap (0.2–1.0° arm motion per probe), acceptable at an off-task wait point.</li>
+</ul>
+</section>
+</section>
+
+<!-- ============================================================ -->
+<section id="twin">
+<h2><span class="num">6</span>Digital twin</h2>
+<p>The digital twin was built as four separate models that were checked against each other: a MATLAB script (<code>arm_sim.m</code>, vectorised RK4, all options off by default and regression-checked after every change), a Simulink block model, a Simscape physical model (including the motor's electrical side) and a Simscape Multibody 3D model. The commands below are run from <code>simulation/simulink</code>.</p>
+
+<h3>Mechanical structure (Simscape Multibody, 3D)</h3>
+<figure class="mid">
+  <img src="img/mb_3d_view.png" width="560" alt="Simscape Multibody 3D view: motor housing, rotor, arm and tip mass" loading="lazy">
+  <figcaption>Motor housing, rotor (motor angle φ), 15 cm arm and tip mass; gravity points down. The backlash sits between the rotor and the arm joint. <code>open('mb_arm_model.slx')</code>; <code>mb_animation(5)</code> runs it in Mechanics Explorer.</figcaption>
+</figure>
+<figure class="mid">
+  <video src="img/mb_animation.mp4" controls muted loop playsinline preload="metadata" width="720"></video>
+  <figcaption>Animation of the Multibody model.</figcaption>
+</figure>
+<details>
+<summary>Block diagram of the Multibody model</summary>
+<figure>
+  <a class="zoom" href="img/mb_arm_model__top.png"><img src="img/mb_arm_model__top.png" width="900" alt="mb_arm_model block diagram" loading="lazy"></a>
+  <figcaption>Bottom: the 3D mechanism (world frame, two revolute joints for rotor and arm, rotor disc, arm, tip mass, housing). Middle, green: the 1D mechanical network (gear backlash, damping, torque sources) linked to the 3D world. Top right: the discrete-time controller with sensor model, and the load block. Click to enlarge.</figcaption>
+</figure>
+</details>
+
+<h3>Physical model (Simscape)</h3>
+<figure>
+  <a class="zoom" href="img/sm_arm_model__top.png"><img src="img/sm_arm_model__top.png" width="900" alt="sm_arm_model: Simscape physical model" loading="lazy"></a>
+  <figcaption>Green lines are mechanical connections: rotor inertia JM, gear backlash <b>dis</b> (hard stop: gap + gear stiffness + contact damping), arm inertia JL, friction and damping bM / bL, angle sensors. Controller and load (gravity torque) blocks on the right. <code>open('sm_arm_model.slx')</code></figcaption>
+</figure>
+
+<h3>Electrical side (Simscape, voltage drive)</h3>
+<figure>
+  <a class="zoom" href="img/sm_motor_model__top.png"><img src="img/sm_motor_model__top.png" width="900" alt="sm_motor_model: Simscape model with the motor's electrical circuit" loading="lazy"></a>
+  <figcaption>The same model with the motor circuit: blue lines are electrical (source → current sensor → DC motor with winding resistance, inductance and back-EMF). Bottom right: the driver (DRV8874 voltage drive with current limit) and noisy current measurement (INA228 model). Equivalent motor: \(K_m\) 0.344 V·s/rad, \(R_a\) 8.43 Ω, \(L_a\) 2.5 mH. <code>open('sm_motor_model.slx')</code></figcaption>
+</figure>
+
+<h3>Block model (Simulink)</h3>
+<figure>
+  <img src="img/arm_model__top.png" width="820" alt="arm_model: Simulink block model" loading="lazy">
+  <figcaption>Plant (two inertias + backlash + gravity), sensor (quantisation, delay, noise) and controller are separate blocks. It uses the same equations and solver as the script. <code>open('arm_model.slx')</code></figcaption>
+</figure>
+
+<h3>The models agree</h3>
+<figure>
+  <img src="img/overlay.png" width="900" alt="Script, Simulink and Simscape time responses overlaid" loading="lazy">
+  <figcaption>Script, Simulink and Simscape responses overlaid in two test conditions. Bottom row: Simulink minus script is exactly zero; Simscape minus script is at most 0.89° (at the end of 8 s, during a sustained oscillation) and 0.029°.</figcaption>
+</figure>
+<p>The script with the motor's electrical side (a fifth state, the current) was checked the same way against the Simscape electrical model: 36 cells at 30/60/90° × \(r_{gs}\) 0.9/1.3, two sensor levels, driver modes 1–3; 30 met the criterion. In the decaying cells and the oscillating cells at 60–90° the class is the same and amplitude and frequency differ by ≤ 0.5 %. All cells that missed are at 30° / \(r_{gs}\) 1.3, far above the critical boundary, with the voltage saturated 35–50 % of the time; there only the class label flips, while amplitude and frequency still agree within 0.02–1.8 %.</p>
+
+<h3>Virtual identification experiment</h3>
+<figure>
+  <img src="img/D3_Ks.png" width="900" alt="Identification run in the twin: arm sweep, gear deflection and deflection versus torque" loading="lazy">
+  <figcaption>An identification experiment designed for the rig, run in the twin: the arm sweeps slowly from 20° to 160°, the gear deflection (φ − θ) changes with the gravity torque, the slope gives the gear stiffness and the offset gives the backlash. With realistic sensors the stiffness is recovered within ≈ 1 %.</figcaption>
+</figure>
+<p>The full identification sequence D1–D5 (motor constants, static friction, gear stiffness and gravity torque, backlash, contact damping) was run in the twin; accuracies are listed in the <a href="#hardware">hardware plan</a>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="esp32">
+<h2><span class="num">7</span>ESP32 implementation</h2>
+<p>Board: ESP32 (classic ESP32-D0WD-V3, 2 cores at 240 MHz, single-precision FPU), CP2102 USB bridge. Firmware: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/firmware"><code>firmware/</code></a> (PlatformIO, Arduino-ESP32); MATLAB side: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/6_esp32"><code>simulation/6_esp32/</code></a>. Working notes: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/esp32.md"><code>notes/esp32.md</code></a>.</p>
+
+<div class="tw"><table>
+<tr><th>Step</th><th>What was done</th><th>Result</th></tr>
+<tr><td>1 · Environment</td><td>PlatformIO, upload at 921 600 baud, FPU check</td><td>100 000 float multiply-adds in 6.3 ms</td></tr>
+<tr><td>2 · Serial protocol</td><td>Binary packets <code>A5 5A</code> + type + sequence + length + payload + CRC16-CCITT</td><td>1.5 Mbaud, round trip p50 0.88 ms, 0 errors</td></tr>
+<tr><td>3 · 1 kHz task</td><td>Hardware timer → control task on core 1, communication on core 0, log buffer</td><td>Period deviation ≤ ~10 µs, 0 missed interrupts</td></tr>
+<tr><td>4 · C++ port</td><td>Controller, observer, face estimator in <code>control.cpp</code>; open-loop equivalence test</td><td>Decisions identical in 42/42 + 42/42, step 3.5 µs</td></tr>
+<tr><td>5 · PIL</td><td>Board drives the MATLAB twin in lockstep, MATLAB controller runs as a shadow</td><td>84 scenarios, 672 085 packets, H7 42/42 + 42/42, 0 lost samples</td></tr>
+<tr><td>6 · Twin on the board</td><td>Plant model + controller on the ESP32 in real time</td><td>42/42, 19 % of the loop budget</td></tr>
+</table></div>
+
+<h3>Serial link</h3>
+<div class="tw"><table>
+<tr><th class="n">baud</th><th class="n">RTT p50</th><th class="n">p99</th><th class="n">longest</th><th class="n">packets/s (streaming)</th><th class="n">loss / errors</th></tr>
+<tr><td class="n">921 600</td><td class="n">1.19 ms</td><td class="n">1.39 ms</td><td class="n">3.30 ms</td><td class="n">2374</td><td class="n">0 / 0</td></tr>
+<tr><td class="n">1 000 000</td><td class="n">1.12 ms</td><td class="n">1.33 ms</td><td class="n">3.36 ms</td><td class="n">2620</td><td class="n">0 / 0</td></tr>
+<tr><td class="n"><strong>1 500 000</strong></td><td class="n"><strong>0.88 ms</strong></td><td class="n"><strong>1.06 ms</strong></td><td class="n">2.13 ms</td><td class="n">3274</td><td class="n">0 / 0</td></tr>
+</table></div>
+<figure class="mid">
+  <img src="img/serial_timing.png" width="720" alt="Serial round-trip time distribution at different baud rates" loading="lazy">
+  <figcaption>Round-trip time of a 32-byte PIL packet. 2 Mbaud did not work through the CP2102.</figcaption>
+</figure>
+<ul>
+  <li><strong>MATLAB's <code>serialport()</code> cannot be used for PIL:</strong> every reply takes ~15.7 ms, Windows' 1/64 s timer tick. Using .NET <code>System.IO.Ports.SerialPort</code> from inside MATLAB (blocking read) brings it to ~1 ms.</li>
+  <li><strong>Byte-by-byte <code>Serial.read()</code> on the board was a bottleneck</strong> (a lock per call); bulk reads brought RTT at 921 600 from 1.65 to 1.13 ms.</li>
+  <li>The remaining ~0.4 ms comes from USB and the driver and does not shrink with baud rate.</li>
+</ul>
+
+<h3>1 kHz control task</h3>
+<div class="tw"><table>
+<tr><th>Condition</th><th class="n">|period deviation| p99</th><th class="n">largest</th><th class="n">wake latency p50 / p99</th><th class="n">missed</th></tr>
+<tr><td>A: quiet line, step ~19 µs</td><td class="n">0.012 µs</td><td class="n">6.7 µs</td><td class="n">8.5 / 8.5 µs</td><td class="n">0</td></tr>
+<tr><td>B: echo traffic, step ~19 µs</td><td class="n">6.7 µs</td><td class="n">9.6 µs</td><td class="n">8.5 / 13.9 µs</td><td class="n">0</td></tr>
+<tr><td>C: echo traffic, step ~300 µs</td><td class="n">6.4 µs</td><td class="n">9.2 µs</td><td class="n">8.5 / 14.0 µs</td><td class="n">0</td></tr>
+</table></div>
+<figure class="mid">
+  <img src="img/loop_timing.png" width="720" alt="1 kHz loop timing: period deviation and wake latency" loading="lazy">
+  <figcaption>The mean period is exactly 1000.0000 µs; deviations come only from wake-up jitter, ≤ 1 % of the period.</figcaption>
+</figure>
+
+<h3>Equivalence and processor-in-the-loop</h3>
+<div class="tw"><table>
+<tr><th>PIL, 84 scenarios</th><th class="n">with friction</th><th class="n">without friction</th></tr>
+<tr><td>H7 PIL / reference</td><td class="n">42/42 / 42/42</td><td class="n">42/42 / 42/42</td></tr>
+<tr><td>worst |e| PIL / reference</td><td class="n">0.178° / 0.177°</td><td class="n">0.002° / 0.002°</td></tr>
+<tr><td>B13 max PIL / reference</td><td class="n">0.324° / 0.324°</td><td class="n">0.296° / 0.296°</td></tr>
+<tr><td>board and shadow decisions identical over 8000 samples</td><td class="n">42/42</td><td class="n">42/42</td></tr>
+<tr><td>largest |u<sub>board</sub> − u<sub>shadow</sub>|</td><td class="n">3.6e-7 N·m</td><td class="n">3.0e-7 N·m</td></tr>
+<tr><td>step on the board mean / longest</td><td class="n">3.46 / 9.40 µs</td><td class="n">3.48 / 9.27 µs</td></tr>
+</table></div>
+<p>In the 1 kHz task with synthetic input the algorithm's step averaged 3.66 µs (p99 4.10 µs), 0.4 % of the budget. Running the twin itself on the board (float, state relative to the target) gave the same outcome criteria (42/42, B13 within ~0.01°) at 19 % of the loop budget with friction and 8 % without; some discrete decisions diverge by one sample because of float versus double rounding, without changing any result.</p>
+<p>A practical finding on the way: occasional replies stuck on the serial line until the next request arrived; the cause is in the USB/PC path, and the MATLAB side was made robust with a sync step and a 2 s timeout.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="hardware">
+<h2><span class="num">8</span>Hardware plan (designed, not built)</h2>
+<div class="callout status"><p>This section describes the rig and the experiments that were <strong>designed but never built or run</strong>. It is kept because the simulations were set up to match it.</p></div>
+<figure>
+  <img src="img/architecture_hardware.svg" width="900" alt="Hardware architecture: power and mechanical path, sensing, control and logging" loading="lazy">
+  <figcaption>Top row: power and mechanical path (adapter → DRV8874 → INA228 → motor → backlash coupling → arm shaft → arm). Middle row: sensing, AS5600 on the motor's rear shaft (what the controller sees), TMP117 temperature, AS5600 on the arm shaft (validation only). Bottom row: ESP32 1 kHz control loop and PC.</figcaption>
+</figure>
+<div class="tw"><table>
+<tr><th>Block</th><th>Choice</th><th>Role</th></tr>
+<tr><td>Motor</td><td>JGB37-520 12 V 1:30 with encoder</td><td>Drive; its gearbox is one source of backlash</td></tr>
+<tr><td>Driver</td><td>DRV8874</td><td>PWM to motor voltage, hardware current limit (stall current 2.3 A is above the TB6612's limit)</td></tr>
+<tr><td>Supply</td><td>Mean Well 12 V 3 A</td><td>Low ripple; cheap adapter ripple goes straight into torque</td></tr>
+<tr><td>Control unit</td><td>ESP32-DevKitC</td><td>1 kHz loop, hardware encoder counter, 20 kHz PWM, FPU</td></tr>
+<tr><td>Motor-side angle</td><td>AS5600 on the motor's rear shaft (I²C-0, 1 MHz) + Hall encoder</td><td>The only position the controller sees: 0.0029° on the arm side, multi-turn counting in software</td></tr>
+<tr><td>Arm-side angle</td><td>Second AS5600 on the arm shaft (I²C-1, 400 kHz)</td><td>Validation and reference only, never in the controller</td></tr>
+<tr><td>Current</td><td>INA228 (I²C-0)</td><td>Torque estimate \(k_t i\) for the observer; heating and saturation</td></tr>
+<tr><td>Temperature</td><td>TMP117 × 2 (I²C-1)</td><td>Winding resistance and friction drift</td></tr>
+<tr><td>Mechanics</td><td>Adjustable-backlash coupling, Ø8 shaft, 2 × 608 bearings, frame, interchangeable tip mass</td><td>Knobs for backlash, gravity and friction</td></tr>
+</table></div>
+<details>
+<summary>Software architecture</summary>
+<figure>
+  <img src="img/architecture_software.svg" width="900" alt="Software architecture: firmware tasks, PC scripts and models" loading="lazy">
+  <figcaption>Firmware tasks on the ESP32, experiment and logging scripts on the PC, and the models. Full description in <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/architecture.md"><code>notes/architecture.md</code></a>.</figcaption>
+</figure>
+</details>
+
+<h3>Planned experiments</h3>
+<div class="tw"><table>
+<tr><th>#</th><th>Setup</th><th>What</th><th>Output</th><th>Accuracy in the twin</th></tr>
+<tr><td>D0</td><td>Calibration</td><td>Encoder direction and counts, AS5600 turn counting and linearity, current zero, loop timing, current limit</td><td>Sensor scales</td><td>—</td></tr>
+<tr><td>D1</td><td>Arm removed</td><td>Open loop, voltage sine 0.25 Hz</td><td>\(K_m, R_a, J_M, b_M, F_c\)</td><td>\(K_m\) 0.05 %, \(J_M\) 0.5 %, \(b_M\) 1.4 %, \(F_c\) 1 %</td></tr>
+<tr><td>D2</td><td>Arm removed</td><td>Slow torque sine 0.02 Hz</td><td>\(F_s\)</td><td>1–2.5 %</td></tr>
+<tr><td>D3</td><td>Arm mounted</td><td>Reference sine 90° ± 70°</td><td>\(K_s\), \(mg\ell\), sensor zero</td><td>\(K_s\) 0.5–1 %, \(mg\ell\) 0.1 %</td></tr>
+<tr><td>D4</td><td>Arm mounted</td><td>Reference sine 0° ± 60°</td><td>\(r\)</td><td>0.2 %</td></tr>
+<tr><td>D5</td><td>Motor gear locked</td><td>Tap test at 90°</td><td>\(c_s\), \(J_L\)</td><td>\(c_s\) 3.5 %, \(J_L\) 0.5 %</td></tr>
+<tr><td>D6</td><td>Arm mounted</td><td>Angle × gain sweep, 3 initial deviations per point</td><td>Oscillation boundary</td><td>—</td></tr>
+<tr><td>D7</td><td>179–181°</td><td>Face estimator, 42 scenarios × 3 repeats + passive comparison</td><td>H7, B12, B13</td><td>42/42</td></tr>
+</table></div>
+<p>Identification (D1–D5) would have taken ≈ 30 minutes of recording. Protocol and validity criteria: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/experiment_protocol.md"><code>notes/experiment_protocol.md</code></a>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="limitations">
+<h2><span class="num">9</span>Limitations and open work</h2>
+<p>The project was closed at the end of November 2026 as a <strong>simulation study</strong>. No hardware was ordered and no experiments were run on a real gearbox, so every result below comes from simulation and has not been confirmed on a physical rig.</p>
+
+<h3>What was achieved</h3>
+<ul>
+  <li><strong>Problem defined and measured:</strong> with the arm straight up (or straight down) the gravity preload vanishes; a wrong face leaves a ≈ 3° steady-state error; the ambiguous band is ±1° around 180°.</li>
+  <li><strong>Literature and patent search:</strong> no published method estimates this face online from motor signals alone. The gap narrowed but did not close.</li>
+  <li><strong>Face estimator</strong> (event detection + probing + soft switching): 42/42 and 210/210 in the twin with friction; best patent rule 120/210, best published estimator 186/210.</li>
+  <li><strong>Embedded implementation:</strong> C++ port running at 1 kHz on an ESP32, identical decisions to MATLAB.</li>
+  <li><strong>Digital twin:</strong> script, Simulink and Simscape models agree; identification experiments were tested in the twin.</li>
+  <li><strong>Additional method:</strong> a full-sweep probe that tracks backlash growth (wear) from motor signals (B3).</li>
+</ul>
+
+<h3>Where it fails or is limited</h3>
+<ul>
+  <li><strong>No gain without friction:</strong> on a frictionless gear the simple torque-sign rule also works perfectly. The contribution is limited to gears with friction.</li>
+  <li><strong>Exactly 180° cannot be corrected:</strong> even with a known face the arm can drop onto the other face, so requests are shifted to 179.5° / 180.5°.</li>
+  <li><strong>Joints with zero net torque:</strong> on a horizontal or fully balanced joint nothing presses the arm onto a face, so there is no face to estimate. A single motor cannot create the preload by control.</li>
+  <li><strong>Sensitive to friction knowledge:</strong> overestimating friction by 1.5× drops the result from 210/210 to 159/210.</li>
+  <li><strong>Unmodelled effects:</strong> strong cogging (≥ 0.5 \(F_c\)) breaks every method; several medium errors together lower the result to 123/210.</li>
+  <li><strong>Mechanical preload is no fix either:</strong> a scissor gear only works with a very large preload (≥ 73 % of rated torque), and its friction cost then degrades the result.</li>
+</ul>
+
+<h3>Not done</h3>
+<ul>
+  <li>The physical rig and the identification and 180° experiments. Whether the simulation results hold on a real gearbox is unknown.</li>
+  <li>A scenario in which the scissor-gear preload relaxes over time.</li>
+  <li>Online adaptation of the contact threshold in B3, proposed as the fix for friction sensitivity.</li>
+  <li>Always approaching the target from the same direction on horizontal or balanced joints. Proposed, not tested.</li>
+</ul>
+
+<div class="callout"><span class="label">Assessment</span><p>Research does not always end with a clean positive result. Here the method solves a narrow but real corner case (a gear with friction, arm pointing up) in simulation, and the same simulations show clearly where it does not help. Without physical validation the results should be read as a design study.</p></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="run">
+<h2><span class="num">10</span>Run it yourself</h2>
+<p><strong>Requirements:</strong> MATLAB (tested with R2026b). <code>presentation_demo</code> needs no extra toolbox. Opening the models needs Simulink and Simscape (plus Simscape Multibody).</p>
+<p><strong>Step 1: get the code.</strong> Either the green <strong>Code</strong> button on GitHub → <strong>Download ZIP</strong> → extract (the folder is called <code>dc-motor-robot-arm-main</code>), or:</p>
+<pre><code>git clone https://github.com/SafakSahinn/dc-motor-robot-arm.git</code></pre>
+<p><strong>Step 2: run the demo in MATLAB.</strong></p>
+<pre><code>cd(fullfile(getenv('USERPROFILE'), 'Downloads', 'dc-motor-robot-arm-main', 'simulation', '5_planning'))
+presentation_demo</code></pre>
+<p>Adjust the path to where you extracted the code, or browse to <code>simulation/5_planning</code> in the <strong>Current Folder</strong> panel and type <code>presentation_demo</code>. On Windows "Extract all" often creates a nested folder; if <code>cd</code> fails, add the folder name twice.</p>
+<p><strong>Expected output</strong> (≈ 10 s; the script prints in Turkish):</p>
+<pre><code>=== Yüz kestirici gösterimi: 42 senaryo, AS5600 + 1 kHz + gecikme + gürültü, sürtünmeli ikiz
+  Basit yöntem (akımın işareti)    : 20 / 42 senaryo geçti   (en kötü kalıcı hata 3.24°, 3 s)
+  Yüz kestirici (olay + yoklama)   : 42 / 42 senaryo geçti   (en kötü kalıcı hata 0.21°, 3 s)</code></pre>
+<p>"Basit yöntem" is the simple current-sign rule, "Yüz kestirici" the face estimator. A six-panel figure like the one in <a href="#results">Results</a> opens.</p>
+<div class="tw"><table>
+<tr><th>What</th><th>File</th><th>How</th></tr>
+<tr><td>Demo (above)</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/simulation/5_planning/presentation_demo.m"><code>simulation/5_planning/presentation_demo.m</code></a></td><td><code>presentation_demo</code> (writes no files)</td></tr>
+<tr><td>README animations</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/simulation/5_planning/presentation_animation.m"><code>presentation_animation.m</code></a></td><td>≈ 1 min, overwrites files in <code>assets/</code></td></tr>
+<tr><td>Other README figures</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/readme_figures"><code>simulation/readme_figures/</code></a></td><td><code>model_screenshots</code>, <code>overlay_data</code> + <code>python overlay_plot.py</code>, <code>ident_figure</code></td></tr>
+<tr><td>Digital twin core</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/simulation/arm_sim.m"><code>simulation/arm_sim.m</code></a></td><td><code>edit ../arm_sim.m</code></td></tr>
+<tr><td>Simulink / Simscape models</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/simulink"><code>simulation/simulink/</code></a></td><td><code>open('../simulink/sm_arm_model.slx')</code></td></tr>
+<tr><td>Extended evaluation (B1–B3)</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/simulation/7_comparison"><code>simulation/7_comparison/</code></a></td><td>scripts and <code>*_log.txt</code> result logs</td></tr>
+<tr><td>ESP32 firmware</td><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/tree/main/firmware"><code>firmware/</code></a></td><td>PlatformIO project</td></tr>
+</table></div>
+<p class="muted small">The research scripts (<code>face_estimator</code>, <code>mode1_estimator</code>, the B1–B3 sweeps) take long and overwrite their log files. Use <code>presentation_demo</code> for a quick look.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="repo">
+<h2><span class="num">11</span>Repository and working notes</h2>
+<pre><code>dc-motor-robot-arm/
+├── README.md, BENIOKU.md      # summary page (English / Turkish)
+├── docs/                      # this site
+├── assets/                    # figures and animations used in the README
+├── simulation/
+│   ├── arm_sim.m              # digital twin: two inertias + backlash + gravity + control + sensors
+│   ├── setup_options.m        # rig parameter sets (rig 'D' is used throughout)
+│   ├── parameters.m           # base physical parameters
+│   ├── classify_regime.m      # classifies a run (settled, oscillating, drifting)
+│   ├── 5_planning/            # face estimator: ambiguous band, upper bound, estimator, robustness, demo
+│   ├── 6_esp32/               # serial protocol, processor-in-the-loop, on-board twin
+│   ├── 7_comparison/          # extended evaluation B1–B3
+│   ├── readme_figures/        # scripts for the remaining README figures
+│   └── simulink/              # Simulink / Simscape / Multibody models and cross-checks
+├── firmware/                  # ESP32 C++ code (controller, observer, face estimator, protocol)
+├── notes/                     # working notes (English + Turkish *.tr.md)
+├── literature/                # search queries, search summaries, reading notes, patent search
+└── matlab/, latex/, figures/  # base model (appendix)</code></pre>
+<div class="tw"><table>
+<tr><th>Working note</th><th>Content</th></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/framing.md">framing.md</a></td><td>Framing decisions, hypotheses and criteria, work items 1–5c (ambiguous band, upper bound, estimator, sensitivity, current noise, friction drift, voltage drive)</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/simulation_B1_B3.md">simulation_B1_B3.md</a></td><td>Extended evaluation: B1, B1 PIL, B2, gaps, B1-L, B1-M, B1-G, B3</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/esp32.md">esp32.md</a></td><td>ESP32 steps 1–6: protocol, timing, C++ port, PIL, twin on the board</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/architecture.md">architecture.md</a></td><td>Hardware and software plan, wiring, calibration</td></tr>
+<tr><td><a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/notes/experiment_protocol.md">experiment_protocol.md</a></td><td>Identification and 180° experiment protocol (D0–D7)</td></tr>
+</table></div>
+<p class="muted small">File and folder names and the notes are in English (Turkish versions alongside as <code>*.tr.md</code>); code comments and printed output are in Turkish.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="appendix">
+<h2>Appendix: base model</h2>
+<p>The starting point: a nonlinear state-space model of a single-joint arm driven directly by a DC motor (no gearbox). Motor values are taken from the example motor in the CTMS tutorials [1]. The angle \(\theta\) is measured from straight down.</p>
+<figure>
+  <img src="img/model_schematic.png" width="760" alt="Physical sketch of the base model" loading="lazy">
+</figure>
+<p><strong>States, input, output:</strong> \(x_1 = \theta\) (arm angle), \(x_2 = \dot\theta\) (angular velocity), \(x_3 = i\) (winding current), \(u = V\) (motor voltage), \(y = \theta\). Three states, one input, one output: SISO, nonlinear (because of \(\sin\theta\)), time-invariant.</p>
+<p><strong>Equations of motion</strong> (motor equations from [1], gravity term as in Hespanha's inverted pendulum [2]):</p>
+<div class="math-block">$$J\ddot\theta = K i - b\dot\theta - mg\ell\sin\theta, \qquad J = J_m + m\ell^2, \qquad L\frac{di}{dt} = V - R i - K\dot\theta$$</div>
+<p><strong>State-space form:</strong></p>
+<div class="math-block">$$\dot x_1 = x_2, \qquad \dot x_2 = \frac{K x_3 - b x_2 - mg\ell\sin x_1}{J}, \qquad \dot x_3 = \frac{u - R x_3 - K x_2}{L}, \qquad y = x_1$$</div>
+<div class="tw"><table>
+<tr><th>Parameter</th><th>Meaning</th><th>Value</th></tr>
+<tr><td>\(J_m\)</td><td>rotor inertia</td><td>0.01 kg·m²</td></tr>
+<tr><td>\(b\)</td><td>friction coefficient</td><td>0.1 N·m·s</td></tr>
+<tr><td>\(K\)</td><td>motor constant (\(K_t = K_e\))</td><td>0.01 N·m/A</td></tr>
+<tr><td>\(R\), \(L\)</td><td>winding resistance, inductance</td><td>1 Ω, 0.5 H</td></tr>
+<tr><td>\(m\), \(\ell\)</td><td>tip mass, arm length</td><td>0.05 kg, 0.1 m</td></tr>
+<tr><td>\(J\)</td><td>total inertia \(J_m + m\ell^2\)</td><td>0.0105 kg·m²</td></tr>
+</table></div>
+<p>Numerically: \(\dot x_2 = 0.952\,x_3 - 9.52\,x_2 - 4.67\sin x_1\) and \(\dot x_3 = 2\,u - 2\,x_3 - 0.02\,x_2\). Holding the arm horizontal needs \(mg\ell/K \approx 4.9\) A, i.e. ≈ 4.9 V at standstill, well within a 12 V supply.</p>
+<figure>
+  <img src="img/model_block_diagram.png" width="760" alt="Block diagram of the base model" loading="lazy">
+</figure>
+<p><strong>Linearisation at 90°.</strong> The equilibrium is \(x^{eq} = (\theta_0, 0, 4.9\sin\theta_0)\) with \(u^{eq} = 4.9\sin\theta_0\) V. At 90° the only state-dependent Jacobian term, \(-4.67\cos x_1\), vanishes:</p>
+<div class="math-block">$$A = \begin{bmatrix} 0 & 1 & 0\\ 0 & -9.52 & 0.952\\ 0 & -0.02 & -2\end{bmatrix}, \qquad B = \begin{bmatrix} 0\\ 0\\ 2\end{bmatrix}, \qquad C = \begin{bmatrix} 1 & 0 & 0\end{bmatrix}$$</div>
+<p>The eigenvalues are 0, −9.52 and −2.00: at this point gravity no longer pulls the arm back.</p>
+<p><strong>Open-loop simulation.</strong> With the constant equilibrium voltage (4.905 V), the arm released from 80° creeps towards 90°, released at 90° stays there, and released from 100° drifts away, makes a full turn and comes back to 90° (450°). Like a marble on the edge of a table, a constant voltage cannot hold the arm at 90°; feedback is needed. Since the real rig has a gearbox, this model was then extended to the two-inertia model with backlash used in the main project.</p>
+<figure>
+  <img src="img/model_open_loop.png" width="720" alt="Open-loop response of the base model" loading="lazy">
+</figure>
+<pre><code>cd matlab
+open_loop      % ode45 open-loop simulation + eigenvalues
+animation      % 2D arm animation -> figures/model_animation.gif</code></pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="references">
+<h2>References</h2>
+<ol>
+  <li>B. Messner, D. Tilbury, R. Hill, <em>Control Tutorials for MATLAB and Simulink</em>, "DC Motor Speed: System Modeling", University of Michigan.</li>
+  <li>J. P. Hespanha, <em>Linear Systems Theory</em>, Princeton University Press, 2009.</li>
+  <li>Neubauer, Gattringer, Müller, Steinhauser, Höbarth, "A two-stage calibration method for industrial robots with joint and drive flexibilities," <em>Mechanical Sciences</em>, 6, 191–201, 2015.</li>
+  <li>M. Ruderman, M. Iwasaki, "Sensorless torsion control of elastic-joint robots with hysteresis and friction," <em>IEEE Trans. Ind. Electron.</em>, 63(3), 1889–1899, 2016.</li>
+  <li>M. Ruderman, L. Fridman, "Model-free sliding-mode-based detection and estimation of backlash in drives with single encoder," <em>IEEE Trans. Control Syst. Technol.</em>, 28(2), 812–818, 2020.</li>
+  <li>D. Gebler, J. Holtz, "Identification and compensation of gear backlash without output position sensor in high-precision servo systems," <em>IECON '98</em>, vol. 2, 662–666, 1998.</li>
+  <li>Giovannitti, Nabavi, Squillero, Tonda, "A virtual sensor for backlash in robotic manipulators," <em>J. Intelligent Manufacturing</em>, 33, 1921–1937, 2022.</li>
+  <li>A. Ghaffari, E. Mohammadiasl, "Calculating the frequency of oscillation for servo axes distressed by clearance or preloading," <em>IEEE/ASME Trans. Mechatronics</em>, 18(3), 2013.</li>
+  <li>Patents: Toyoda JPH07200018A (1993), Lenze US12259034B2, Comau US11602838B2, KUKA DE102017211549A1, Panasonic WO2026074901A1.</li>
+</ol>
+<p>Full list with reading notes: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/literature/reading_notes.md"><code>literature/reading_notes.md</code></a>.</p>
+</section>
+
+<footer>
+  <strong>Şafak Şahin</strong> · 2026 · <a href="https://github.com/SafakSahinn/dc-motor-robot-arm">Source on GitHub</a> · <a href="tr/" hreflang="tr">Türkçe</a>
+</footer>
+
+</main>
+</div>
+</body>
+</html>
