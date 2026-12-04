@@ -1,5 +1,7 @@
 # Deney protokolü: sistem tanılama ve salınım sınırı (donanım)
 
+[English](experiment_protocol.en.md) · **Türkçe**
+
 Bu belge, dijital ikizde (`simulation/simulink/`, README madde 4.3) sınanan tanılama yöntemlerini donanımda uygulanacak sıralı bir deney listesine çevirir. Her deneyin yöntemi, benzetimdeki doğruluğu ve gerekçesi README'de; burada yalnız **ne yapılacağı, hangi ayarla, kaydın ne zaman geçerli sayılacağı** var. Analiz betikleri benzetimdeki betiklerle aynı; yalnız girdi, benzetim yerine firmware kaydı olur (`measurement_read` → `K` biçimi).
 
 Sayılar D düzeneğinin benzetim değerleridir (J_M = J_L = 0,0036 kg·m², K_s = 10 N·m/rad, 2r = 3°, mgl = 0,24 N·m). Donanımda farklı çıkacakları için "beklenen" sütunları yalnız kabaca denetim içindir.
