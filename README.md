@@ -2,6 +2,8 @@
 
 **Tek cümleyle:** Kol dik yukarıdayken (≈ 180°) dişli boşluğunun hangi yüzüne yaslandığı belirsizleşiyor. Bu çalışmada bu yüzü **kola sensör koymadan, yalnız motor akımı ve motor açısıyla** kestiren bir algoritma tasarlandı. Dijital ikizde 42 senaryonun hepsinde başarılı (basit yöntem 42'de 20), algoritma ESP32'de de çalışıyor.
 
+> **Proje tamamlandı: benzetim çalışması (Ekim–Kasım 2026).** Bütün sonuçlar dijital ikizden ve ESP32 kartındaki adım kilitli (PIL) benzetimden. Fiziksel düzenek kurulmadı, gerçek dişlide deney yapılmadı. Ne elde edildiği, nerede işe yaramadığı ve neyin açık kaldığı: [7. Sonuç ve kapanış](#7-sonuç-ve-kapanış).
+
 <p align="center"><img src="sunum/img/yuz_kestirici.gif" width="720" alt="Kol 180 derecede: basit yöntem yanlış yüze düşüp 3 derece sapıyor, yüz kestirici hedefte kalıyor"></p>
 
 <p align="center"><i>Kol 180°'de, iki yöntem aynı koşulda. Kırmızı: akımın işaretine bakan basit yöntem, 4,8 s'de yanlış yüze karar verip ≈ 3° sapıyor. Mavi: yüz kestirici hedefte kalıyor. Sapma çizimde 10 kat büyütüldü.</i></p>
@@ -11,13 +13,13 @@
 | **Proje sayfası** | <https://safaksahinn.github.io/dc-motor-robot-arm/> |
 | **Araştırma defteri** (tüm ayrıntı) | <https://safaksahinn.github.io/dc-motor-robot-arm/defter.html> |
 | **Kendin çalıştır** | [aşağıda, 8. bölüm](#8-kendin-çalıştır-matlab) · tek komut: `sunum_demo` |
-| **Durum (17 Kasım 2026)** | Algoritma dijital ikizde ve ESP32'de hazır; donanım siparişi sırada |
+| **Durum (Aralık 2026)** | Tamamlandı, benzetim çalışması olarak kapatıldı; donanım aşamasına geçilmedi |
 
 ---
 
-## Sunum akışı (≈ 5 dakika)
+## İçindekiler
 
-1. [Problem](#1-problem-dişli-boşluğu-ve-180) · 2. [Literatür](#2-literatür-ne-taradık-ne-bulduk) · 3. [Boşluk](#3-kapattığımız-boşluk) · 4. [Çözüm](#4-çözüm) · 5. [Sonuçlar](#5-sonuçlar) · 6. [Tasarımlar](#6-tasarımlar-matlab-simulink-simscape) · 7. [Sırada ne var](#7-riskler-ve-sonraki-adımlar) · 8. [Kendin çalıştır](#8-kendin-çalıştır-matlab) · 9. [Dosya yapısı](#9-dosya-yapısı)
+1. [Problem](#1-problem-dişli-boşluğu-ve-180) · 2. [Literatür](#2-literatür-ne-taradık-ne-bulduk) · 3. [Boşluk](#3-kapattığımız-boşluk) · 4. [Çözüm](#4-çözüm) · 5. [Sonuçlar](#5-sonuçlar) · 6. [Tasarımlar](#6-tasarımlar-matlab-simulink-simscape) · 7. [Sonuç ve kapanış](#7-sonuç-ve-kapanış) · 8. [Kendin çalıştır](#8-kendin-çalıştır-matlab) · 9. [Dosya yapısı](#9-dosya-yapısı)
 
 ---
 
@@ -44,7 +46,7 @@ Kol düşey düzlemde döndüğü için yerçekimi torku $mg\ell\sin\theta$ diş
 
 ## 2. Literatür: ne taradık, ne bulduk
 
-Beş turda tarandı: **yüzü aşkın sorgu, ≈ 50 makalenin tam metni** (danışman listesindeki 13 kaynak dahil). Her makaleye "ne yapmış, bizden farkı ne" notu düşüldü: [`literatur/okuma_notlari.md`](literatur/okuma_notlari.md).
+Altı turda tarandı (sonuncusu patentler): **yüzü aşkın sorgu, ≈ 50 makalenin tam metni** (danışman listesindeki 13 kaynak dahil). Her makaleye "ne yapmış, bizden farkı ne" notu düşüldü: [`literatur/okuma_notlari.md`](literatur/okuma_notlari.md).
 
 | Tarih | Kaynak | Ne yapıldı |
 |---|---|---|
@@ -53,6 +55,7 @@ Beş turda tarandı: **yüzü aşkın sorgu, ≈ 50 makalenin tam metni** (danı
 | 22 Ekim | Web of Science Core Collection | ≈ 12 sorgu, 45 kayıt tek tek incelendi ([özet](literatur/wos/wos_tarama_2026-10-22.md)) |
 | 24 Ekim | OpenAlex + web | En yakın 8 makaleye atıf yapan 75 çalışma, 17 hedefli sorgu (13'ü 0 sonuç) ([özet](literatur/son_tarama_2026-10-24.md)) |
 | 5 Kasım | IEEE, WoS, web, patentler | Seçilen çerçevenin kontrolü, 4 tur: IEEE 28, WoS 6, web 16 sorgu; ≈ 12 yeni tam metin ([özet](literatur/kontrol_taramasi/hedefli_tarama_2026-11-05.md)) |
+| 21 Kasım | Google Patents, Espacenet, OpenAlex | Neubauer 2015'e ileri atıflar ve ≈ 50 patent (İngilizce, Çince, Japonca sorgular). En yakınlar: Toyoda 1993 (yerçekimi işaretiyle düzeltme), Lenze (tork sıfır geçişi), Panasonic 2024 başvurusu (tork küçükken yüzü yaklaşma yönünden *varsayıyor*). Yüzü çevrim içi, yalnız motor sinyaliyle kestiren bulunamadı ([özet](literatur/genisletme_2026-11-21.md)) |
 
 Okunanlar dört gruba ayrılıyor ve aralarındaki bağ boşluğu gösteriyor:
 
@@ -111,7 +114,24 @@ Tam 180° istekleri kolun geldiği tarafa göre 179,5° / 180,5°'ye kaydırıl�
 | Doğrulama | Dijital ikiz Simscape fiziksel modeliyle karşılaştırıldı; algoritma C'ye çevrildi, ESP32'de MATLAB'la 84 senaryoda birebir aynı kararlar; ikizin kendisi kartta gerçek zamanlı koştu (döngü bütçesinin %19'u) |
 | Deney protokolleri | Tanılama (D0–D5), salınım sınırı (D6), 180° deneyi (D7: 42 senaryo × 3, basit yöntemle karşılaştırmalı) yazıldı: [`calisma_notu/deney_protokolu.md`](calisma_notu/deney_protokolu.md) |
 
-**Bütün sonuçlar dijital ikizden; donanım henüz sipariş edilmedi.**
+**Bütün sonuçlar dijital ikizden; fiziksel düzenek kurulmadı.**
+
+### 5.1 Ek benzetimler: karşılaştırma ve sınırlar (21–24 Kasım 2026)
+
+Son turda yöntem önceki çözümlerle karşılaştırıldı ve bilerek zorlandı. Ayrıntılar, tablolar ve bütün sayılar: [`calisma_notu/benzetim_B1_B3.md`](calisma_notu/benzetim_B1_B3.md). Betikler ve günlükler: [`simulasyon/7_karsilastirma/`](simulasyon/7_karsilastirma/). Başarı ölçütü H7: son 1 s ortalama hata ≤ 0,5°, en büyük hata ≤ 1°, kol doğru yüzde.
+
+| Benzetim | Soru | Sonuç |
+|---|---|---|
+| **B1** · patent kuralları | Patentlerdeki kurallar (Toyoda, Lenze ve Panasonic türü, yüzü komut yönünden ya da tork işaretinden *varsayan*) bunu zaten yapıyor mu? | Sürtünmeli dişlide en iyi ayarlı kural 120/210, önerilen yöntem 210/210. **Sürtünmesiz dişlide kurallar da 210/210:** katkı yalnız sürtünmeli dişlide geçerli. ESP32'de PIL ile aynı sonuç |
+| **B1-L** · akademik yöntemler | Literatürdeki yalnız motor sinyalli kestiriciler ne yapıyor? | Sürtünmeli dişlide momentum gözlemcisi 138/210 (eşik sürtünmeye eşitlenince 186), STA çarpma dedektörü 71, Neubauer'in tork işareti kuralı 96, önerilen 210. Yoklama AS5600 ile sonucu değiştirmiyor; kaba enkoderde ve yanlış başlangıçta güvenlik ağı oluyor |
+| **B2** · mekanik ön yük | Makas dişliyle mekanik ön yük kestirimi gereksiz kılar mı? | Ön yük belirsizliği yok etmiyor, başka açıya taşıyor. Küçük ve orta ön yük dişlisiz tablodan da kötü. Tutması için ön yük anma torkunun ≥ %73'ü olmalı; o zaman da sürtünme bedeli bozuyor (μ 0,5'te 1041/3888). Dişlisiz kestirici 3879/3888 |
+| **B1-M** · modelde olmayan etkiler | Gerçek dişlideki bilinmeyen etkiler yöntemi bozar mı? | AS5600 doğrusalsızlığı ve Stribeck biçimi zararsız (210). Cogging 0,25 F_c'de 186, 0,5 F_c'de 66: bütün yöntemler çöküyor. Boşluğun açıya göre değişmesi ±%40'ta 84. Birleşik orta düzey hatalarda 123/210 |
+| **B1-G** · net torku sıfıra yakın eklemler | Yatay eklem, karşı ağırlıklı ve yay dengeli kolda ne olur? | Kolu bir yüze bastıran net tork yoksa kestirilecek yüz de yok: yatay eklemde **hiçbir yöntem çalışmıyor**. Tek motorla kontrol yoluyla ön yük de kurulamıyor (sayıyla gösterildi). Net tork olduğu sürece (karşı ağırlık, dış yük) yöntem çalışıyor |
+| **B3** · aşınma izleme | Boşluk zamanla büyürse yalnız motor sinyaliyle izlenebilir mi? | Dik aşağıda iki yönlü yavaş tam geçiş boşluğu ±0,05–0,2° ölçüyor. Boşluk %50 büyüyünce sabit tablo 3–6/12, izlemeli 12/12. Zayıf nokta sürtünme bilgisi: yanlışsa ölçüm güvenli biçimde kapanıyor |
+
+<p align="center"><img src="simulasyon/7_karsilastirma/b1_karsilastirma.png" width="900" alt="B1: patent kuralları ile önerilen yöntemin karşılaştırması"></p>
+
+<p align="center"><i>B1: sürtünmeli ve sürtünmesiz ikizde patent kuralları ile önerilen yüz kestirici.</i></p>
 
 ## 6. Tasarımlar: MATLAB, Simulink, Simscape
 
@@ -171,25 +191,42 @@ Dijital ikiz dört ayrı modelle kuruldu ve birbiriyle karşılaştırıldı: MA
 
 <p align="center"><img src="rapor/img/D3_Ks.png" width="900" alt="D3 deneyi ikizde: kol taraması, dişli sapması ve sapma-tork ilişkisi"></p>
 
-<p align="center"><i>Donanımda yapılacak D3 tanılama deneyi ikizde koşuldu: kol 20–160° arasında yavaşça taranıyor, yerçekimi torku değiştikçe dişli sapması (φ − θ) değişiyor. Sapma–tork ilişkisinin eğiminden dişli sertliği, kaymasından boşluk çıkıyor; gerçekçi sensörle dişli sertliği ≈ %1 hatayla bulunuyor. Diğer tanılama deneyleri (D2 sürtünme, D4 boşluk, D5 temas sönümü) aynı biçimde sınandı: <code>rapor/img/D2_Fs.png</code>, <code>D4_r.png</code>, <code>D5_cs.png</code>.</i></p>
+<p align="center"><i>Donanım için tasarlanan D3 tanılama deneyi ikizde koşuldu: kol 20–160° arasında yavaşça taranıyor, yerçekimi torku değiştikçe dişli sapması (φ − θ) değişiyor. Sapma–tork ilişkisinin eğiminden dişli sertliği, kaymasından boşluk çıkıyor; gerçekçi sensörle dişli sertliği ≈ %1 hatayla bulunuyor. Diğer tanılama deneyleri (D2 sürtünme, D4 boşluk, D5 temas sönümü) aynı biçimde sınandı: <code>rapor/img/D2_Fs.png</code>, <code>D4_r.png</code>, <code>D5_cs.png</code>.</i></p>
 
-### 6.7 Donanım mimarisi
+### 6.7 Donanım mimarisi (tasarlandı, kurulmadı)
 
 <p align="center"><img src="docs/img/mimari_donanim.svg" width="900" alt="Donanım mimarisi: güç ve mekanik yol, ölçüm, kontrol ve kayıt"></p>
 
 <p align="center"><i>Üst sıra güç ve mekanik yol (adaptör → DRV8874 → INA228 → motor → boşluk kaplini → kol mili → kol). Orta sıra ölçüm: motor arka milinde AS5600 (kontrolcünün gördüğü), TMP117 sıcaklık, kol milinde AS5600 (yalnız doğrulama). Alt sıra ESP32 1 kHz kontrol döngüsü ve bilgisayar.</i></p>
 
-## 7. Riskler ve sonraki adımlar
+## 7. Sonuç ve kapanış
 
-**Riskler**
-- Birkaç model hatası aynı anda büyükse pay daralıyor (ikizde 42'de 37–42). Aday önlem: yoklama itişini ölçülen sürtünmeye göre ayarlamak (henüz sınanmadı).
-- Tam 180° düzelmiyor; yöntem ±0,5–1° bandını düzeltiyor. Yöntemin sınırı olarak yazılacak.
+Proje Kasım 2026 sonunda **benzetim çalışması olarak kapatıldı**. Fiziksel aşamaya geçilmedi: donanım siparişi verilmedi, gerçek dişlide deney yapılmadı. Bu yüzden aşağıdaki her sonuç bir benzetim sonucu ve gerçek düzenekte doğrulanmadı.
 
-**Sonraki adımlar**
-1. **Sipariş** (≈ 3.500–6.100 TL + ≈ 70 $, gövde seçeneğine göre): [`calisma_notu/malzeme.md`](calisma_notu/malzeme.md)
-2. **Parçalar yoldayken:** 3B mekanik tasarım (boşluk kaplini, sensör tutucuları, kilit pimi, durdurucular); sensör (2 × AS5600, INA228, TMP117) ve sürücü (DRV8874) kodu
-3. **Deneyler:** D0 kalibrasyon → D1–D5 tanılama → D6 salınım sınırı → **D7 180° deneyi (katkının kanıtı)**
-4. **Sonra:** deney–ikiz karşılaştırması; hedef IEEE/ASME TMECH ya da IEEE TIE düzeyinde dergi makalesi
+**Elde edilenler**
+- **Problemin tanımı ve ölçüsü:** kol dik yukarıda (ve dik aşağıda) yerçekimi ön yükü kayboluyor. Kol yanlış yüzde kalırsa ≈ 3° kalıcı hata oluşuyor. Belirsiz bant 180°'nin ±1°'si.
+- **Literatür ve patent taraması:** ≈ 50 makale ve ≈ 50 patent incelendi. Bu yüzü çevrim içi, yalnız motor sinyalleriyle kestiren bir çalışma bulunamadı. Açık daraldı ama kapanmadı.
+- **Yüz kestirici** (olay yakalama + yoklama + yumuşak geçiş): sürtünmeli ikizde 42/42 ve 210/210. Patent kuralları en iyi 120/210, literatürdeki kestiriciler en iyi 186/210.
+- **Gömülü gerçekleme:** algoritma C'ye çevrildi. ESP32'de 1 kHz döngüde bir adımı ≈ 4 µs sürüyor ve MATLAB ile birebir aynı kararları veriyor.
+- **Dijital ikiz:** betik, Simulink ve Simscape modelleri birbirini doğruluyor. Tanılama deneyleri (D2–D5) ikizde denendi.
+- **Ek yöntem:** boşluğun zamanla büyümesini (aşınma) yalnız motor sinyaliyle izleyen tam geçiş yoklaması (B3).
+- **Hazır ama kullanılmayan:** deney protokolü D0–D7 ([`calisma_notu/deney_protokolu.md`](calisma_notu/deney_protokolu.md)), malzeme listesi ([`calisma_notu/malzeme.md`](calisma_notu/malzeme.md)), donanım mimarisi.
+
+**İşe yaramadığı ya da sınırlı kaldığı yerler**
+- **Sürtünmesiz dişlide katkı yok:** basit tork işareti kuralı da tam başarılı. Yöntemin katkısı yalnız sürtünmeli dişlide.
+- **Tam 180° düzeltilemiyor:** yüz kusursuz bilinse bile kol karşı yüze düşebiliyor. Bu yüzden istekler 179,5° / 180,5°'ye kaydırılıyor.
+- **Net torku sıfır olan eklemlerde çalışmıyor:** yatay eklemde ya da tam dengelenmiş kolda kolu bir yüze bastıran tork yok, yani kestirilecek bir yüz de yok. Tek motorla kontrol yoluyla ön yük de kurulamıyor.
+- **Sürtünme bilgisine duyarlı:** sürtünme 1,5 kat fazla tahmin edilirse 210/210'dan 159/210'a düşüyor. Sürtünmenin deneyden önce ölçülmesi gerekirdi.
+- **Model dışı etkiler:** güçlü cogging (≥ 0,5 F_c) bütün yöntemleri çökertiyor. Birkaç orta düzey hata birlikte olunca sonuç 123/210'a iniyor.
+- **Mekanik ön yük de çözüm değil:** makas dişli ancak çok büyük ön yükle (anma torkunun ≥ %73'ü) tutuyor, o zaman da sürtünme bedeli sonucu bozuyor.
+
+**Yapılmayanlar (açık kalanlar)**
+- Fiziksel düzenek ve D0–D7 deneyleri. Benzetim sonuçlarının gerçek dişlide geçerli olup olmadığı bilinmiyor.
+- Ön yük gevşemesi senaryosu (makas dişlinin ön yükünün zamanla azalması). Tork rampalı yoklama ve yeni bir tablo kipi gerektirdiği için ertelendi.
+- B3'te temas eşiğinin çevrim içi uyarlanması. Sürtünme duyarlılığına önerilen çare, denenmedi.
+- Yatay ya da dengelenmiş eklem için hedefe hep aynı yönden yaklaşma (tek yönlü yaklaşma). Önerildi, denenmedi.
+
+**Değerlendirme:** Çalışma her zaman olumlu bir sonuçla bitmiyor. Burada yöntem dar ama gerçek bir köşe durumunu (sürtünmeli dişli, kol dik yukarıda) benzetimde çözüyor. Aynı benzetimler yöntemin nerede işe yaramadığını da açıkça gösterdi. Fiziksel doğrulama yapılmadığı için sonuçlar bir tasarım çalışması olarak değerlendirilmeli.
 
 ---
 
@@ -250,7 +287,7 @@ ve [5. bölümdeki](#5-sonuçlar) 6 grafikli şekil açılır.
 
 ```
 dc-motor-robot-arm/
-├── README.md                    # bu sayfa (sunum)
+├── README.md                    # bu sayfa
 ├── sunum/img/                   # README görselleri (sunum_animasyon.m üretir)
 ├── simulasyon/
 │   ├── kol_benzetim.m           # dijital ikiz: iki kütle + boşluk + yerçekimi + kontrol + sensörler
@@ -259,9 +296,10 @@ dc-motor-robot-arm/
 │   │   ├── sunum_demo.m         # ← canlı gösterim
 │   │   └── sunum_animasyon.m    # ← README görselleri
 │   ├── 6_esp32/                 # ESP32 ile MATLAB arasındaki seri protokol ve kart üstü doğrulama
+│   ├── 7_karsilastirma/         # son tur: patent/literatür karşılaştırması, ön yük, model dışı etkiler, aşınma (B1–B3)
 │   └── simulink/                # Simulink / Simscape modelleri ve doğrulama betikleri
 ├── firmware/src/                # ESP32 C++ kodu (kontrolcü, gözlemci, yüz kestirici, protokol)
-├── calisma_notu/                # çerçeve, deney protokolü, malzeme, mimari
+├── calisma_notu/                # çerçeve, deney protokolü, malzeme, mimari, son tur benzetim notu (benzetim_B1_B3.md)
 ├── literatur/                   # sorgu listeleri, tarama özetleri, okuma notları
 ├── donanim/                     # alışveriş listesi, tasarım kararları
 ├── rapor/                       # 4. adım raporu (PDF) ve görselleri

@@ -1,6 +1,6 @@
 # Benzetim B1–B3: önceki yöntemlerle karşılaştırma ve ön yük
 
-Rapora eklenmez; sonraki haftaya ve yayın hazırlığına çalışma notu. Literatür ve patent dayanağı `literatur/genisletme_2026-11-21.md` §2.4–2.6.
+Son tur benzetimlerinin çalışma notu (21–24 Kasım 2026). Proje bu turdan sonra benzetim çalışması olarak kapatıldı, donanım aşamasına geçilmedi. Notta geçen "donanımda doğrulanacak", "bildiri", "hakem" gibi ifadeler o günkü planı yansıtıyor; kapanış özeti README'nin 7. bölümünde. Literatür ve patent dayanağı `literatur/genisletme_2026-11-21.md` §2.4–2.6.
 
 ## B1. Komut tabanlı yüz kuralları ile yalnız motor sinyalli kestirici (2026-11-21)
 

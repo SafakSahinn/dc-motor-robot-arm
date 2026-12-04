@@ -99,6 +99,7 @@ footer{color:var(--muted); font-size:14.5px; text-align:center}
     <a href="defter.html">Ayrıntılı araştırma defteri</a>
     <a href="adim4.html">Simülasyon raporu</a>
   </div>
+  <div class="note"><b>Proje tamamlandı · benzetim çalışması</b>Çalışma Kasım 2026 sonunda benzetim aşamasında kapatıldı. Bütün sonuçlar dijital ikizden ve ESP32 kartındaki adım kilitli benzetimden; fiziksel düzenek kurulmadı, gerçek dişlide deney yapılmadı. Kapanış özeti (elde edilenler, işe yaramadığı yerler, açık kalanlar): <a href="https://github.com/SafakSahinn/dc-motor-robot-arm#7-sonuç-ve-kapanış">README, 7. bölüm</a>.</div>
 </header>
 
 <section>
@@ -119,13 +120,13 @@ footer{color:var(--muted); font-size:14.5px; text-align:center}
     <tr><td>Doğrulama altyapısı</td><td>Dijital ikiz Simulink/Simscape fiziksel modeliyle karşılaştırıldı; tanılama yöntemleri ikizde %0,1–3,5 doğrulukla sınandı; ikizin kendisi ESP32'de gerçek zamanlı koştu (döngü bütçesinin %19'u).</td></tr>
     <tr><td>Deney protokolleri</td><td>Tanılama (D0–D5, ≈ 30 dk kayıt), salınım sınırı (D6) ve 180° deneyi (D7: 42 senaryo × 3, ≈ 30 dk, basit yöntemle karşılaştırmalı) yazıldı.</td></tr>
   </table></div>
-  <p>Bütün sonuçlar dijital ikizden (ayrıntılı benzetim modeli); donanım parçaları henüz sipariş edilmedi. Ayrıntılar: <a href="#durum">Durum</a> ve <a href="defter.html#kestirici">araştırma defteri, 8. bölüm</a>.</p>
+  <p>Bütün sonuçlar dijital ikizden (ayrıntılı benzetim modeli); fiziksel düzenek kurulmadı. Ayrıntılar: <a href="#durum">Durum</a> ve <a href="defter.html#kestirici">araştırma defteri, 8. bölüm</a>.</p>
   <div class="note"><b>Çerçeve değişti (5 Kasım)</b>Önceki manşetler (kazanç planlamasıyla 3,5× hızlı yerleşme) kontrolcü kol açısını görürken alınmıştı. Kol sensörsüz döngüde o salınım zaten çıkmıyor; çalışma bu yüzden 180°'deki yüz belirsizliğine yeniden çerçevelendi. Eski sonuçlar 3. ve 4. bölümde arşiv olarak duruyor.</div>
 </section>
 
 <section id="sonraki">
-  <h2>Sonraki adımlar</h2>
-  <p>İkiz tarafında siparişten önce yapılması gereken iş kalmadı. Sıradaki adımlar donanıma bağlı.</p>
+  <h2>Planlanan donanım aşaması (yapılmadı)</h2>
+  <p>Aşağıdaki plan 10 Kasım 2026'da yazıldı. Proje benzetim aşamasında kapatıldığı için bu adımların hiçbiri uygulanmadı; plan arşiv olarak duruyor.</p>
   <h3>1. Siparişten önce: kararlar</h3>
   <ul>
     <li><b>Ödeme:</b> EKOM siparişinin üniversitenin kurumsal hesabıyla verilmesi (EKOM üniversitelere vade tanıyor).</li>
@@ -334,7 +335,8 @@ footer{color:var(--muted); font-size:14.5px; text-align:center}
     <tr><td><span class="pill done">Bitti</span></td><td>180° deney protokolü (8 Kasım): ikizdeki 42 senaryo donanım deneyine çevrildi (3 tekrar, ≈ 30 dk); kol açısı ölçümü yalnız doğrulama için. Aynı senaryolar akımın işaretine bakan basit yöntemle de koşulacak (ikizde 42'de 20), fark katkının kanıtı</td></tr>
     <tr><td><span class="pill done">Bitti</span></td><td>Gerilim sürüşü (8 Kasım): ikize motorun elektrik tarafı eklendi (sargı direnci, endüktans, zıt EMK, sürücünün akım sınırı) ve Simscape modeliyle karşılaştırılarak doğrulandı. Deneylerin yapılacağı basit gerilim sürüşünde 42 senaryonun hepsi geçiyor. Yalnız büyük model hatalarının üst üste bindiği köşelerde zıt EMK'nın ek frenlemesi birkaç senaryo kaybettiriyor; firmware'de tek satırlık zıt EMK telafisi bunu geri getiriyor, yedek olarak eklenecek</td></tr>
     <tr><td><span class="pill done">Karar</span></td><td>Sürücü modu (8 Kasım): 180° deneyleri gerilim sürüşüyle yapılacak, zıt EMK telafisi yedek</td></tr>
-    <tr><td><span class="pill next">Sırada</span></td><td>Sipariş (malzeme listesi güncel, 8 Kasım fiyatlarıyla gövde seçeneğine göre ≈ 3.500–6.100 TL + ≈ 70 $), parçalar yoldayken 3B tasarım ve sensör/sürücü kodu, ardından deneyler: <a href="#sonraki">Sonraki adımlar</a></td></tr>
+    <tr><td><span class="pill done">Bitti</span></td><td>Son tur benzetimler (21–24 Kasım): patent kurallarıyla karşılaştırma (sürtünmeli dişlide en iyi kural 120/210, önerilen 210/210; sürtünmesiz dişlide kurallar da tam başarılı), literatürdeki kestiricilerle karşılaştırma (en iyi 186/210), makas dişliyle mekanik ön yük, modelde olmayan etkiler (güçlü cogging bütün yöntemleri çökertiyor), net torku sıfır eklemler (yatay eklemde hiçbir yöntem çalışmıyor), aşınma izleme. Ayrıntı: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/calisma_notu/benzetim_B1_B3.md">benzetim notu</a></td></tr>
+    <tr><td><span class="pill now">Kapandı</span></td><td>Proje benzetim çalışması olarak kapatıldı (Aralık 2026). Donanım siparişi verilmedi, D0–D7 deneyleri yapılmadı. Açık kalanlar: fiziksel doğrulama, ön yük gevşemesi senaryosu, temas eşiğinin çevrim içi uyarlanması, tek yönlü yaklaşma</td></tr>
   </table></div>
   <p>Kapsam notu: integral etkili bir kontrolcüde statik sürtünmenin yol açtığı yapışma–kayma salınımı her kazançta olası (Armstrong ve Amin 1996). Bu yüzden sürtünme için ayrı, bilinen bir önlem (integratör ölü bandı) kullanılıyor.</p>
 </section>
@@ -355,7 +357,7 @@ footer{color:var(--muted); font-size:14.5px; text-align:center}
   <p>Yerçekimi ön yükünün sıfıra indiği bölgede, kolun boşluğun hangi yüzüne yaslandığını yalnız motor sinyalleriyle kestiren bir çalışma bulunamadı. Tam liste: <a href="https://github.com/SafakSahinn/dc-motor-robot-arm/blob/main/literatur/okuma_notlari.md">okuma notları</a>.</p>
 </section>
 
-<footer>Son güncelleme: 10 Kasım 2026 · Önceki aşamaların tamamı (literatür, malzeme, düzenek seçenekleri, tanılama, günlük): <a href="defter.html">ayrıntılı araştırma defteri</a></footer>
+<footer>Son güncelleme: 4 Aralık 2026 (proje kapatıldı) · Önceki aşamaların tamamı (literatür, malzeme, düzenek seçenekleri, tanılama, günlük): <a href="defter.html">ayrıntılı araştırma defteri</a></footer>
 </main>
 
 <script>
