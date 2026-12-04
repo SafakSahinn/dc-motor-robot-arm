@@ -226,6 +226,8 @@ Proje Kasım 2026 sonunda **benzetim çalışması olarak kapatıldı**. Fizikse
 - B3'te temas eşiğinin çevrim içi uyarlanması. Sürtünme duyarlılığına önerilen çare, denenmedi.
 - Yatay ya da dengelenmiş eklem için hedefe hep aynı yönden yaklaşma (tek yönlü yaklaşma). Önerildi, denenmedi.
 
+**Son tur raporları (25 Kasım 2026, formülsüz):** [Yenilikler raporu](rapor/son_tur/yenilikler_raporu_2026-11-25.pdf): literatür ve patent ekseninde neden açık, ne yenilik var (7 sayfa). [İlerleme raporu](rapor/son_tur/ilerleme_raporu_2026-11-25.pdf): sağlamlık testi, genişletme, dört kurtarma denemesi ve aşınma izleme (8 sayfa). İkisi de kapanıştan önce yazıldı; içlerindeki "sıradaki adım donanım" ifadeleri o günkü planı yansıtıyor.
+
 **Değerlendirme:** Çalışma her zaman olumlu bir sonuçla bitmiyor. Burada yöntem dar ama gerçek bir köşe durumunu (sürtünmeli dişli, kol dik yukarıda) benzetimde çözüyor. Aynı benzetimler yöntemin nerede işe yaramadığını da açıkça gösterdi. Fiziksel doğrulama yapılmadığı için sonuçlar bir tasarım çalışması olarak değerlendirilmeli.
 
 ---
@@ -302,7 +304,7 @@ dc-motor-robot-arm/
 ├── calisma_notu/                # çerçeve, deney protokolü, malzeme, mimari, son tur benzetim notu (benzetim_B1_B3.md)
 ├── literatur/                   # sorgu listeleri, tarama özetleri, okuma notları
 ├── donanim/                     # alışveriş listesi, tasarım kararları
-├── rapor/                       # 4. adım raporu (PDF) ve görselleri
+├── rapor/                       # 4. adım raporu (PDF) ve görselleri; son_tur/ = 25 Kasım raporları
 ├── site/ → docs/                # proje sayfası ve araştırma defteri (GitHub Pages)
 ├── matlab/, sekiller/, latex/   # temel model (aşağıda, Ek)
 ```
