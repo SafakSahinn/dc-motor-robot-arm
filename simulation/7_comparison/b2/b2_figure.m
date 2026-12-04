@@ -13,6 +13,7 @@ km = interp1(linspace(0,1,size(mavi,1)), mavi, linspace(0,1,256));
 renk = hex(["#2a78d6" "#eb6834" "#1baf7a" "#eda100" "#e87ba4"]);
 ink = [0.2 0.2 0.2];  ana = find(~strcmp(G.sen, 'b salınım'));
 nO = size(G.ortam,1);  nT = numel(G.taup);  nA = numel(G.aci);
+surEn = @(s) char(replace(string(s), ["sürtünmesiz" "sürtünmeli"], ["frictionless" "with friction"]));  % yalnız görüntü
 
 % --- 1. harita ---
 f = figure('Visible','off','Color','w','Position',[0 0 1500 760]);
@@ -40,18 +41,18 @@ for a = 1:nO
     end
     set(ax, 'YTick', 1:nT, 'YTickLabel', compose('%.2f', G.taup), 'XTick', 90:45:360, 'TickDir','out', ...
         'Box','off', 'FontSize', 10, 'XColor', ink, 'YColor', ink);
-    title(ax, sprintf('%s, \\mu_p = %.2f', G.ortam{a,1}, G.ortam{a,4}), 'FontWeight','normal', 'FontSize', 11);
-    if mod(a-1,3) == 0, ylabel(ax, '\tau_p [N m]  (0 = dişlisiz)'); end
-    if a > 3, xlabel(ax, 'hedef açı [°]  (180 = dik yukarı)'); end
+    title(ax, sprintf('%s, \\mu_p = %.2f', surEn(G.ortam{a,1}), G.ortam{a,4}), 'FontWeight','normal', 'FontSize', 11);
+    if mod(a-1,3) == 0, ylabel(ax, '\tau_p [N m]  (0 = gearless)'); end
+    if a > 3, xlabel(ax, 'target angle [°]  (180 = straight up)'); end
 end
-cb = colorbar(ax);  cb.Layout.Tile = 'east';  cb.Label.String = 'H7 kayıp oranı (36 koşu/hücre)';
-title(tl, 'Ön yüklü dişli + durağan tablo: konum hatası nerede kalıyor (çizgi: durağan yüz değişimi \theta^*)', 'FontSize', 12);
+cb = colorbar(ax);  cb.Layout.Tile = 'east';  cb.Label.String = 'H7 failure rate (36 runs/cell)';
+title(tl, 'Preloaded gear + stationary table: where the position error remains (line: stationary face change \theta^*)', 'FontSize', 12);
 exportgraphics(f, 'b2_map.png', 'Resolution', 130);  close(f);
 
 % --- 2. dişlisiz satır: tablo / kestirici / üst sınır ---
 f = figure('Visible','off','Color','w','Position',[0 0 1300 420]);
 tl = tiledlayout(f, 1, 2, 'TileSpacing','compact', 'Padding','compact');
-kt = {'disli_tablo', 'kestirici', 'ust_sinir'};  ad = {'tablo (B1)', 'önerilen kestirici', 'üst sınır'};
+kt = {'disli_tablo', 'kestirici', 'ust_sinir'};  ad = {'table (B1)', 'proposed estimator', 'upper bound'};
 rr = [2 1 3];
 for a = [1 4]
     ax = nexttile(tl);  hold(ax, 'on');
@@ -67,8 +68,8 @@ for a = [1 4]
     end
     set(ax, 'XTick', 90:45:360, 'YLim', [0 1], 'TickDir','out', 'Box','off', 'XColor', ink, 'YColor', ink, ...
         'YGrid','on', 'GridColor', [0.85 0.85 0.85], 'GridAlpha', 1);
-    title(ax, sprintf('dişlisiz, %s', G.ortam{a,1}), 'FontWeight','normal');
-    xlabel(ax, 'hedef açı [°]');  ylabel(ax, 'H7 kayıp oranı');
+    title(ax, sprintf('gearless, %s', surEn(G.ortam{a,1})), 'FontWeight','normal');
+    xlabel(ax, 'target angle [°]');  ylabel(ax, 'H7 failure rate');
     legend(ax, 'Location','northeast', 'Box','off');
 end
 exportgraphics(f, 'b2_gearless.png', 'Resolution', 130);  close(f);
@@ -76,7 +77,7 @@ exportgraphics(f, 'b2_gearless.png', 'Resolution', 130);  close(f);
 % --- 3. bedel ---
 if ~isfile('b2_cost.mat'), return; end
 S = load('b2_cost.mat');  B = S.B;
-olc = {'Irms_har', 'RMS akım, hareket [A]';  'E_har', 'sürücü enerjisi, hareket [J]';  'App', 'son 3 s salınım t-t [°]'};
+olc = {'Irms_har', 'RMS current, motion [A]';  'E_har', 'driver energy, motion [J]';  'App', 'last 3 s oscillation p-p [°]'};
 for taban = ["sürtünmeli" "sürtünmesiz"]
     f = figure('Visible','off','Color','w','Position',[0 0 1400 900]);
     tl = tiledlayout(f, size(olc,1), numel(S.prof), 'TileSpacing','compact', 'Padding','compact');
@@ -89,22 +90,22 @@ for taban = ["sürtünmeli" "sürtünmesiz"]
                     strcmp(b.prof, S.prof{pr}) && strcmp(b.ktl, 'disli_tablo'), B));
                 v = arrayfun(@(tp) mean(B(k).(olc{io,1})(B(k).taup == tp)), G.taup);
                 plot(ax, G.taup, v, '-o', 'Color', renk(im,:), 'MarkerFaceColor', renk(im,:), 'MarkerSize', 4, ...
-                    'LineWidth', 2, 'DisplayName', sprintf('dişli + tablo, \\mu_p = %.2f', mus(im)));
+                    'LineWidth', 2, 'DisplayName', sprintf('gear + table, \\mu_p = %.2f', mus(im)));
             end
             k = find(arrayfun(@(b) strcmp(b.ortam{1}, taban) && b.ortam{4} == 0 && ...
                 strcmp(b.prof, S.prof{pr}) && strcmp(b.ktl, 'kestirici'), B));
             v0 = mean(B(k).(olc{io,1})(B(k).taup == 0));
             plot(ax, 0, v0, 'p', 'Color', renk(4,:), 'MarkerFaceColor', renk(4,:), 'MarkerSize', 12, ...
-                'DisplayName', 'dişlisiz + kestirici');
+                'DisplayName', 'gearless + estimator');
             set(ax, 'TickDir','out', 'Box','off', 'XColor', ink, 'YColor', ink, 'YGrid','on', ...
                 'GridColor', [0.85 0.85 0.85], 'GridAlpha', 1);
-            if io == 1, title(ax, S.prof{pr}, 'FontWeight','normal'); end
+            if io == 1, title(ax, replace(S.prof{pr}, {'basamak', 'rampa', 'yaklaşma'}, {'step', 'ramp', 'approach'}), 'FontWeight','normal'); end
             if pr == 1, ylabel(ax, olc{io,2}); end
             if io == size(olc,1), xlabel(ax, '\tau_p [N m]'); end
             if io == 1 && pr == 1, legend(ax, 'Location','northwest', 'Box','off'); end
         end
     end
-    title(tl, sprintf('Ön yükün hareket bedeli (%s taban; 4 açı x 2 yön x 3 tohum ortalaması)', taban), 'FontSize', 12);
+    title(tl, sprintf('Motion cost of the preload (base case %s; mean over 4 angles x 2 directions x 3 seeds)', surEn(taban)), 'FontSize', 12);
     exportgraphics(f, sprintf('b2_cost_%s.png', char(replace(taban, ["sürtünmesiz" "sürtünmeli"], ["frictionless" "friction"]))), 'Resolution', 130);  close(f);
 end
 end
