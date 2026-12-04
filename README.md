@@ -12,6 +12,7 @@ When a single-joint arm points straight up (≈ 180°), gravity stops pressing t
 
 | | |
 |---|---|
+| **Website** | [safaksahinn.github.io/dc-motor-robot-arm](https://safaksahinn.github.io/dc-motor-robot-arm/): a longer version of this page with the intermediate results from the working notes |
 | **Tools** | MATLAB R2026b, Simulink, Simscape (Multibody, Electrical), ESP32 (C++, PlatformIO) |
 | **Try it** | one command: `presentation_demo` (see [Run it yourself](#8-run-it-yourself)) |
 | **Language note** | File and folder names and the working notes in `notes/` are in English (Turkish versions alongside as `*.tr.md`); code comments and printed output are in Turkish |
@@ -271,6 +272,7 @@ Adjust the path to where you extracted the code, or browse to `simulation/5_plan
 ```
 dc-motor-robot-arm/
 ├── README.md, BENIOKU.md      # this page (English / Turkish)
+├── docs/                      # project website (GitHub Pages; figures copied into docs/img)
 ├── assets/                    # figures and animations used in the README
 ├── simulation/                # simulation
 │   ├── arm_sim.m              # digital twin: two inertias + backlash + gravity + control + sensors

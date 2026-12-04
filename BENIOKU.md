@@ -12,6 +12,7 @@ Tek eklemli bir kol dik yukarıyı gösterdiğinde (≈ 180°) yerçekimi dişli
 
 | | |
 |---|---|
+| **Web sitesi** | [safaksahinn.github.io/dc-motor-robot-arm/tr](https://safaksahinn.github.io/dc-motor-robot-arm/tr/): bu sayfanın çalışma notlarındaki ara sonuçlarla genişletilmiş hâli |
 | **Araçlar** | MATLAB R2026b, Simulink, Simscape (Multibody, Electrical), ESP32 (C++, PlatformIO) |
 | **Dene** | tek komut: `presentation_demo` (bkz. [Kendin çalıştır](#8-kendin-çalıştır)) |
 
@@ -272,6 +273,7 @@ Dosya ve klasör adları İngilizce; kod yorumları ve konsol çıktıları Tür
 ```
 dc-motor-robot-arm/
 ├── README.md, BENIOKU.md      # bu sayfa (İngilizce / Türkçe)
+├── docs/                      # proje web sitesi (GitHub Pages; görseller docs/img'de kopya)
 ├── assets/                    # README'deki görseller ve animasyonlar
 ├── simulation/
 │   ├── arm_sim.m              # dijital ikiz: iki kütle + boşluk + yerçekimi + kontrol + sensörler
