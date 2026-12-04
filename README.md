@@ -4,7 +4,7 @@
 
 When a single-joint arm points straight up (≈ 180°), gravity stops pressing the gear teeth together, so it is no longer clear which face of the gear backlash the arm rests on. This project designs an algorithm that estimates that face **using only the motor current and motor angle, with no sensor on the arm**. In the digital twin it passes all 42 test scenarios (a simple current-sign rule passes 20), and it runs on an ESP32.
 
-<p align="center"><img src="assets/yuz_kestirici.gif" width="720" alt="Arm at 180 degrees: the simple rule picks the wrong face and drifts by 3 degrees, the face estimator stays on target"></p>
+<p align="center"><img src="assets/face_estimator.gif" width="720" alt="Arm at 180 degrees: the simple rule picks the wrong face and drifts by 3 degrees, the face estimator stays on target"></p>
 
 <p align="center"><i>The arm at 180°, same conditions for both methods. Red: the simple rule that looks at the sign of the current decides on the wrong face at 4.8 s and drifts by ≈ 3°. Blue: the face estimator stays on target. Deviation is drawn 10× larger.</i></p>
 
@@ -13,8 +13,8 @@ When a single-joint arm points straight up (≈ 180°), gravity stops pressing t
 | | |
 |---|---|
 | **Tools** | MATLAB R2026b, Simulink, Simscape (Multibody, Electrical), ESP32 (C++, PlatformIO) |
-| **Try it** | one command: `sunum_demo` (see [Run it yourself](#8-run-it-yourself)) |
-| **Language note** | Code comments, file names and the working notes in `calisma_notu/` are in Turkish |
+| **Try it** | one command: `presentation_demo` (see [Run it yourself](#8-run-it-yourself)) |
+| **Language note** | File and folder names are in English; code comments, printed output and the working notes in `notes/` are in Turkish |
 
 ## Contents
 
@@ -40,23 +40,23 @@ Because the arm rotates in a vertical plane, the gravity torque $mg\ell\sin\thet
 - **90° (arm horizontal):** the preload is at its maximum and the contact face is known.
 - **180° (arm pointing up):** the preload is zero. The arm may rest on either end of the gap. If the controller assumes the wrong face, the arm settles **≈ 3°** away from its target.
 
-<p align="center"><img src="assets/olu_bolge.svg" width="470" alt="Gear transfer characteristic: dead zone and preload"></p>
+<p align="center"><img src="assets/dead_zone.svg" width="470" alt="Gear transfer characteristic: dead zone and preload"></p>
 
 <p align="center"><i>Transfer characteristic of the gear. Gravity moves the operating point out of the dead zone (90°); at 0° and 180° the operating point sits in the middle of the dead zone.</i></p>
 
 <details>
 <summary><b>Effect of backlash in the 3D physical model (animation)</b></summary>
 
-<p align="center"><img src="assets/bosluk_salinimi.gif" width="560" alt="Backlash oscillation in the Simscape Multibody model"></p>
+<p align="center"><img src="assets/backlash_oscillation.gif" width="560" alt="Backlash oscillation in the Simscape Multibody model"></p>
 
 <p align="center"><i>Simscape Multibody model with the arm at 90°: if the controller feeds back the arm angle, backlash produces a sustained oscillation (≈ 142 ms period). Closing the loop on the motor side removes this oscillation; what remains is the contact-face ambiguity at 180°, which is the subject of this project.</i></p>
 </details>
 
 ## 2. Background: literature and patents
 
-About 50 papers were read in full (IEEE Xplore, Web of Science, OpenAlex, Semantic Scholar, arXiv) and about 50 patents were screened (Google Patents, Espacenet; English, Chinese and Japanese queries). Notes on every source: [`literatur/okuma_notlari.md`](literatur/okuma_notlari.md); patent and forward-citation search: [`literatur/genisletme_2026-11-21.md`](literatur/genisletme_2026-11-21.md).
+About 50 papers were read in full (IEEE Xplore, Web of Science, OpenAlex, Semantic Scholar, arXiv) and about 50 patents were screened (Google Patents, Espacenet; English, Chinese and Japanese queries). Notes on every source: [`literature/reading_notes.md`](literature/reading_notes.md); patent and forward-citation search: [`literature/expansion_2026-11-21.md`](literature/expansion_2026-11-21.md).
 
-<p align="center"><img src="assets/literatur_gruplari.svg" width="660" alt="Four groups in the literature and where this work sits"></p>
+<p align="center"><img src="assets/literature_groups.svg" width="660" alt="Four groups in the literature and where this work sits"></p>
 
 | Group | What it does | What is missing |
 |---|---|---|
@@ -77,7 +77,7 @@ About 50 papers were read in full (IEEE Xplore, Web of Science, OpenAlex, Semant
 
 ## 3. Method
 
-<p align="center"><img src="assets/cozum_blok.svg" width="900" alt="Block diagram: offset table, controller, driver, motor, gear backlash, arm; the face estimator infers the face from motor signals and feeds the offset table"></p>
+<p align="center"><img src="assets/solution_block.svg" width="900" alt="Block diagram: offset table, controller, driver, motor, gear backlash, arm; the face estimator infers the face from motor signals and feeds the offset table"></p>
 
 <p align="center"><i>Green block: the contribution (face estimator). Orange block: the source of the problem. The arm angle sensor (dashed) is not in the control loop; it is used only for validation.</i></p>
 
@@ -95,9 +95,9 @@ Requests for exactly 180° are shifted to 179.5° or 180.5° depending on the si
 |:---:|:---:|:---:|:---:|
 | scenarios around 180° passed (simple rule: 20 of 42) | steady-state error when the arm was on the wrong face | backlash oscillations in the angle × gain sweep (motor-side loop) | one step of the algorithm on the ESP32 (1 kHz loop) |
 
-<p align="center"><img src="assets/sonuc_42senaryo.png" width="900" alt="sunum_demo output: simple rule versus face estimator in three scenarios"></p>
+<p align="center"><img src="assets/results_42scenarios.png" width="900" alt="presentation_demo output: simple rule versus face estimator in three scenarios"></p>
 
-<p align="center"><i>Output of <code>sunum_demo</code> (realistic conditions: AS5600 on the motor shaft, 1 kHz, sensor delay and noise, friction). Top: deviation of the arm from its target; red simple rule, blue face estimator, dotted lines ±0.5° pass band. Bottom: grey true contact face (from the arm sensor, reference only), blue the estimate.</i></p>
+<p align="center"><i>Output of <code>presentation_demo</code> (realistic conditions: AS5600 on the motor shaft, 1 kHz, sensor delay and noise, friction). Top: deviation of the arm from its target; red simple rule, blue face estimator, dotted lines ±0.5° pass band. Bottom: grey true contact face (from the arm sensor, reference only), blue the estimate.</i></p>
 
 | Study | Outcome |
 |---|---|
@@ -110,7 +110,7 @@ Success criterion (H7) used throughout: mean error over the last second ≤ 0.5�
 
 ## 5. Extended evaluation
 
-In the final round the method was compared with earlier solutions and pushed to its limits on purpose. Details and all numbers: [`calisma_notu/benzetim_B1_B3.md`](calisma_notu/benzetim_B1_B3.md) (Turkish). Scripts and logs: [`simulasyon/7_karsilastirma/`](simulasyon/7_karsilastirma/).
+In the final round the method was compared with earlier solutions and pushed to its limits on purpose. Details and all numbers: [`notes/simulation_B1_B3.md`](notes/simulation_B1_B3.md) (Turkish). Scripts and logs: [`simulation/7_comparison/`](simulation/7_comparison/).
 
 | Study | Question | Outcome |
 |---|---|---|
@@ -121,41 +121,41 @@ In the final round the method was compared with earlier solutions and pushed to 
 | **B1-G** · joints with near-zero net torque | What happens on a horizontal joint, a counterweighted arm or a spring-balanced arm? | Without a net torque pressing the arm onto a face there is no face to estimate: on a horizontal joint **no method works**. A single motor cannot create the preload by control either (shown numerically). As long as some net torque exists (counterweight, external load) the method works |
 | **B3** · wear tracking | Can growing backlash be tracked from motor signals alone? | A slow two-way sweep with the arm hanging down measures the backlash to ±0.05–0.2°. With 50 % more backlash a fixed table passes 3–6/12, the tracked table 12/12. Weak point: friction knowledge; when it is wrong the measurement shuts itself off safely |
 
-<p align="center"><img src="simulasyon/7_karsilastirma/b1_karsilastirma.png" width="900" alt="B1: patent rules compared with the proposed estimator"></p>
+<p align="center"><img src="simulation/7_comparison/b1_comparison.png" width="900" alt="B1: patent rules compared with the proposed estimator"></p>
 
 <p align="center"><i>B1: patent rules and the proposed face estimator in the twin, with and without friction.</i></p>
 
 ## 6. Digital twin and embedded implementation
 
-The digital twin was built as four separate models that were checked against each other: a MATLAB script (`kol_benzetim.m`), a Simulink block model, a Simscape physical model (including the motor's electrical side) and a Simscape Multibody 3D model. The commands below are run from `simulasyon/simulink`.
+The digital twin was built as four separate models that were checked against each other: a MATLAB script (`arm_sim.m`), a Simulink block model, a Simscape physical model (including the motor's electrical side) and a Simscape Multibody 3D model. The commands below are run from `simulation/simulink`.
 
 ### 6.1 Mechanical structure (Simscape Multibody, 3D)
 
-<p align="center"><img src="assets/mb_3b_gorunum.png" width="560" alt="Simscape Multibody 3D view: motor housing, rotor, arm and tip mass"></p>
+<p align="center"><img src="assets/mb_3d_view.png" width="560" alt="Simscape Multibody 3D view: motor housing, rotor, arm and tip mass"></p>
 
 <p align="center"><i>Motor housing, rotor (motor angle φ), 15 cm arm and tip mass; gravity points down. Angle convention: 0° hanging, 90° horizontal, 180° straight up. The backlash sits between the rotor and the arm joint.</i></p>
 
-`open('mb_kol_model.slx')` opens the model; `mb_animasyon(5)` runs it in Mechanics Explorer (needs the MATLAB desktop).
+`open('mb_arm_model.slx')` opens the model; `mb_animation(5)` runs it in Mechanics Explorer (needs the MATLAB desktop).
 
 <details>
 <summary><b>Block diagram of the Multibody model</b></summary>
 
-<p align="center"><img src="assets/mb_kol_model__ust.png" width="900" alt="mb_kol_model block diagram"></p>
+<p align="center"><img src="assets/mb_arm_model__top.png" width="900" alt="mb_arm_model block diagram"></p>
 
 <p align="center"><i>Bottom: the 3D mechanism (world frame, two revolute joints for rotor and arm, rotor disc, arm, tip mass, housing). Middle, green: the 1D mechanical network (gear backlash, damping, torque sources) linked to the 3D world. Top right: the discrete-time controller with sensor model, and the load block.</i></p>
 </details>
 
 ### 6.2 Physical model (Simscape)
 
-<p align="center"><img src="assets/sm_kol_model__ust.png" width="900" alt="sm_kol_model: Simscape physical model"></p>
+<p align="center"><img src="assets/sm_arm_model__top.png" width="900" alt="sm_arm_model: Simscape physical model"></p>
 
 <p align="center"><i>Green lines are mechanical connections: rotor inertia JM, gear backlash <b>dis</b> (hard stop: gap + gear stiffness + contact damping), arm inertia JL, friction and damping bM / bL, angle sensors. Controller and load (gravity torque) blocks on the right.</i></p>
 
-`open('sm_kol_model.slx')`
+`open('sm_arm_model.slx')`
 
 ### 6.3 Electrical side (Simscape, voltage drive)
 
-<p align="center"><img src="assets/sm_motor_model__ust.png" width="900" alt="sm_motor_model: Simscape model with the motor's electrical circuit"></p>
+<p align="center"><img src="assets/sm_motor_model__top.png" width="900" alt="sm_motor_model: Simscape model with the motor's electrical circuit"></p>
 
 <p align="center"><i>The same model with the motor circuit: blue lines are electrical (source → current sensor → DC motor with winding resistance, inductance and back-EMF). Bottom right: the driver (DRV8874 voltage drive with current limit) and noisy current measurement (INA228 model).</i></p>
 
@@ -163,15 +163,15 @@ The digital twin was built as four separate models that were checked against eac
 
 ### 6.4 Block model (Simulink)
 
-<p align="center"><img src="assets/kol_model__ust.png" width="820" alt="kol_model: Simulink block model"></p>
+<p align="center"><img src="assets/arm_model__top.png" width="820" alt="arm_model: Simulink block model"></p>
 
 <p align="center"><i>Plant (two inertias + backlash + gravity), sensor (quantisation, delay, noise) and controller are separate blocks. It uses the same equations and solver as the script.</i></p>
 
-`open('kol_model.slx')`
+`open('arm_model.slx')`
 
 ### 6.5 The models agree
 
-<p align="center"><img src="assets/ust_uste.png" width="900" alt="Script, Simulink and Simscape time responses overlaid"></p>
+<p align="center"><img src="assets/overlay.png" width="900" alt="Script, Simulink and Simscape time responses overlaid"></p>
 
 <p align="center"><i>Script, Simulink and Simscape responses overlaid in two test conditions. Bottom row: Simulink minus script is exactly zero; Simscape minus script is at most 0.89° (at the end of 8 s, during a sustained oscillation) and 0.029°.</i></p>
 
@@ -183,11 +183,11 @@ The digital twin was built as four separate models that were checked against eac
 
 ### 6.7 ESP32 implementation
 
-The controller, observer and face estimator were ported to C++ ([`firmware/src/kontrol.cpp`](firmware/src/kontrol.cpp)) and run at 1 kHz on an ESP32 (≈ 4 µs per step). In processor-in-the-loop mode the board runs in lockstep with the MATLAB twin over a serial protocol ([`simulasyon/6_esp32/`](simulasyon/6_esp32/)): in 84 scenarios the board and MATLAB make identical decisions. The twin itself was also run on the board in real time (42/42, 19 % of the loop budget).
+The controller, observer and face estimator were ported to C++ ([`firmware/src/control.cpp`](firmware/src/control.cpp)) and run at 1 kHz on an ESP32 (≈ 4 µs per step). In processor-in-the-loop mode the board runs in lockstep with the MATLAB twin over a serial protocol ([`simulation/6_esp32/`](simulation/6_esp32/)): in 84 scenarios the board and MATLAB make identical decisions. The twin itself was also run on the board in real time (42/42, 19 % of the loop budget).
 
 ### 6.8 Hardware architecture (designed, not built)
 
-<p align="center"><img src="assets/mimari_donanim.svg" width="900" alt="Hardware architecture: power and mechanical path, sensing, control and logging"></p>
+<p align="center"><img src="assets/architecture_hardware.svg" width="900" alt="Hardware architecture: power and mechanical path, sensing, control and logging"></p>
 
 <p align="center"><i>Top row: power and mechanical path (adapter → DRV8874 → INA228 → motor → backlash coupling → arm shaft → arm). Middle row: sensing, AS5600 on the motor's rear shaft (what the controller sees), TMP117 temperature, AS5600 on the arm shaft (validation only). Bottom row: ESP32 1 kHz control loop and PC.</i></p>
 
@@ -221,7 +221,7 @@ The project was closed at the end of November 2026 as a **simulation study**. No
 
 ## 8. Run it yourself
 
-**Requirements:** MATLAB (tested with R2026b). `sunum_demo` needs no extra toolbox. Opening the models needs Simulink and Simscape (plus Simscape Multibody).
+**Requirements:** MATLAB (tested with R2026b). `presentation_demo` needs no extra toolbox. Opening the models needs Simulink and Simscape (plus Simscape Multibody).
 
 **Step 1: get the code**
 
@@ -234,11 +234,11 @@ The project was closed at the end of November 2026 as a **simulation study**. No
 **Step 2: run the demo in MATLAB**
 
 ```matlab
-cd(fullfile(getenv('USERPROFILE'), 'Downloads', 'dc-motor-robot-arm-main', 'simulasyon', '5_planlama'))
-sunum_demo
+cd(fullfile(getenv('USERPROFILE'), 'Downloads', 'dc-motor-robot-arm-main', 'simulation', '5_planning'))
+presentation_demo
 ```
 
-Adjust the path to where you extracted the code, or browse to `simulasyon/5_planlama` in the **Current Folder** panel and type `sunum_demo`.
+Adjust the path to where you extracted the code, or browse to `simulation/5_planning` in the **Current Folder** panel and type `presentation_demo`.
 
 > **Windows note:** "Extract all" often creates a nested folder (`dc-motor-robot-arm-main\dc-motor-robot-arm-main\...`). If `cd` fails, add the folder name twice.
 
@@ -256,36 +256,34 @@ Adjust the path to where you extracted the code, or browse to `simulasyon/5_plan
 
 | What | File | How |
 |---|---|---|
-| Demo (above) | [`simulasyon/5_planlama/sunum_demo.m`](simulasyon/5_planlama/sunum_demo.m) | `sunum_demo` (writes no files) |
-| Regenerate the README animations | [`simulasyon/5_planlama/sunum_animasyon.m`](simulasyon/5_planlama/sunum_animasyon.m) | `sunum_animasyon` (≈ 1 min, overwrites files in `assets/`) |
-| Digital twin core | [`simulasyon/kol_benzetim.m`](simulasyon/kol_benzetim.m) | `edit ../kol_benzetim.m` |
-| Simulink / Simscape models | [`simulasyon/simulink/`](simulasyon/simulink/) | `open('../simulink/sm_kol_model.slx')` |
-| Extended evaluation (B1–B3) | [`simulasyon/7_karsilastirma/`](simulasyon/7_karsilastirma/) | scripts and `*_log.txt` result logs |
+| Demo (above) | [`simulation/5_planning/presentation_demo.m`](simulation/5_planning/presentation_demo.m) | `presentation_demo` (writes no files) |
+| Regenerate the README animations | [`simulation/5_planning/presentation_animation.m`](simulation/5_planning/presentation_animation.m) | `presentation_animation` (≈ 1 min, overwrites files in `assets/`) |
+| Digital twin core | [`simulation/arm_sim.m`](simulation/arm_sim.m) | `edit ../arm_sim.m` |
+| Simulink / Simscape models | [`simulation/simulink/`](simulation/simulink/) | `open('../simulink/sm_arm_model.slx')` |
+| Extended evaluation (B1–B3) | [`simulation/7_comparison/`](simulation/7_comparison/) | scripts and `*_log.txt` result logs |
 | ESP32 firmware | [`firmware/`](firmware/) | PlatformIO project |
 
-> The research scripts (`yuz_kestirici`, `mod1_kestirici`, the B1–B3 sweeps) take long and overwrite their log files. Use `sunum_demo` for a quick look.
+> The research scripts (`face_estimator`, `mode1_estimator`, the B1–B3 sweeps) take long and overwrite their log files. Use `presentation_demo` for a quick look.
 
 ## 9. Repository structure
-
-Folder and file names are Turkish; the comments give the meaning.
 
 ```
 dc-motor-robot-arm/
 ├── README.md, BENIOKU.md      # this page (English / Turkish)
 ├── assets/                    # figures and animations used in the README
-├── simulasyon/                # simulation
-│   ├── kol_benzetim.m         # digital twin: two inertias + backlash + gravity + control + sensors
-│   ├── secenek_duzenek.m      # rig parameter sets (rig 'D' is used throughout)
-│   ├── parametreler.m         # base physical parameters
-│   ├── rejim_sinifla.m        # classifies a run (settled, oscillating, drifting)
-│   ├── 5_planlama/            # face estimator: ambiguous band, upper bound, estimator, robustness, demo
+├── simulation/                # simulation
+│   ├── arm_sim.m              # digital twin: two inertias + backlash + gravity + control + sensors
+│   ├── setup_options.m        # rig parameter sets (rig 'D' is used throughout)
+│   ├── parameters.m           # base physical parameters
+│   ├── classify_regime.m      # classifies a run (settled, oscillating, drifting)
+│   ├── 5_planning/            # face estimator: ambiguous band, upper bound, estimator, robustness, demo
 │   ├── 6_esp32/               # serial protocol, processor-in-the-loop, on-board twin
-│   ├── 7_karsilastirma/       # extended evaluation B1–B3 (patents, literature, preload, wear)
+│   ├── 7_comparison/          # extended evaluation B1–B3 (patents, literature, preload, wear)
 │   └── simulink/              # Simulink / Simscape / Multibody models and cross-checks
 ├── firmware/                  # ESP32 C++ code (controller, observer, face estimator, protocol)
-├── calisma_notu/              # working notes (Turkish): framing, architecture, ESP32, test protocol, B1–B3
-├── literatur/                 # search queries, search summaries, reading notes, patent search
-└── matlab/, latex/, sekiller/ # base model (appendix)
+├── notes/                     # working notes (Turkish): framing, architecture, ESP32, test protocol, B1–B3
+├── literature/                # search queries, search summaries, reading notes, patent search
+└── matlab/, latex/, figures/  # base model (appendix)
 ```
 
 ---
@@ -297,7 +295,7 @@ dc-motor-robot-arm/
 
 Motor values are taken from the example motor in the CTMS tutorials [1]. The angle $\theta$ is measured from straight down: $\theta = 0$ hanging, $90^\circ$ horizontal, $180^\circ$ straight up.
 
-![Physical sketch](sekiller/model_sema.png)
+![Physical sketch](figures/model_schematic.png)
 
 **States, input, output:** $x_1 = \theta$ (arm angle), $x_2 = \dot\theta$ (angular velocity), $x_3 = i$ (winding current), $u = V$ (motor voltage), $y = \theta$. Three states, one input, one output: SISO, nonlinear (because of $\sin\theta$), time-invariant.
 
@@ -320,7 +318,7 @@ $$\dot x_1 = x_2, \qquad \dot x_2 = \frac{K x_3 - b x_2 - mg\ell\sin x_1}{J}, \q
 
 Numerically: $\dot x_2 = 0.952\,x_3 - 9.52\,x_2 - 4.67\sin x_1$ and $\dot x_3 = 2\,u - 2\,x_3 - 0.02\,x_2$. Holding the arm horizontal needs $mg\ell/K \approx 4.9$ A, i.e. ≈ 4.9 V at standstill, well within a 12 V supply.
 
-![Block diagram](sekiller/model_blok_diyagram.png)
+![Block diagram](figures/model_block_diagram.png)
 
 **Linearisation at 90°.** The equilibrium is $x^{eq} = (\theta_0, 0, 4.9\sin\theta_0)$ with $u^{eq} = 4.9\sin\theta_0$ V. At 90° the only state-dependent Jacobian term, $-4.67\cos x_1$, vanishes:
 
@@ -330,12 +328,12 @@ The eigenvalues are $0$, $-9.52$ and $-2.00$: at this point gravity no longer pu
 
 **Open-loop simulation.** With the constant equilibrium voltage (4.905 V), the arm released from 80° creeps towards 90°, released at 90° stays there, and released from 100° drifts away, makes a full turn and comes back to 90° (450°). Like a marble on the edge of a table, a constant voltage cannot hold the arm at 90°; feedback is needed. Since the real rig has a gearbox, this model was then extended to the two-inertia model with backlash used in the main project.
 
-![Open-loop response](sekiller/model_acik_cevrim.png)
+![Open-loop response](figures/model_open_loop.png)
 
 ```matlab
 cd matlab
-acik_cevrim      % ode45 open-loop simulation + eigenvalues
-animasyon        % 2D arm animation -> sekiller/model_animasyon.gif
+open_loop      % ode45 open-loop simulation + eigenvalues
+animation      % 2D arm animation -> figures/model_animation.gif
 ```
 </details>
 
@@ -351,7 +349,7 @@ animasyon        % 2D arm animation -> sekiller/model_animasyon.gif
 8. A. Ghaffari, E. Mohammadiasl, "Calculating the frequency of oscillation for servo axes distressed by clearance or preloading," *IEEE/ASME Trans. Mechatronics*, 18(3), 2013.
 9. Patents: Toyoda JPH07200018A (1993), Lenze US12259034B2, Comau US11602838B2, KUKA DE102017211549A1, Panasonic WO2026074901A1.
 
-Full list with reading notes: [`literatur/okuma_notlari.md`](literatur/okuma_notlari.md).
+Full list with reading notes: [`literature/reading_notes.md`](literature/reading_notes.md).
 
 ---
 

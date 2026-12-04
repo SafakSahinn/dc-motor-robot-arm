@@ -5,7 +5,7 @@
 //               1 ms'de kesme üretir, kesme görevi uyandırır (bildirim). Görev
 //               sahte bir kontrol adımı koşar ve zamanlamayı kayıt tamponuna
 //               yazar. yukIter = 0 ile kayıt başlatılırsa sahte yük yerine
-//               gerçek algoritma (kontrol.cpp) sentetik girdiyle koşar: hesap
+//               gerçek algoritma (control.cpp) sentetik girdiyle koşar: hesap
 //               süresi 1 kHz bağlamında ölçülür (son T_KTL_BASLAT ayarıyla).
 //   Çekirdek 0: haberleşme görevi. Seri port (ve UART kesmesi) burada; MATLAB
 //               ile paket alışverişi kontrol döngüsünü rahatsız etmez.
@@ -13,7 +13,7 @@
 // uyandırdığı tek iş parçacığı; haberleşme görevi ayrı bir sunucu iş parçacığı.
 // İkisi arasında paylaşılan tek şey kayıt tamponu ve birkaç sayaç.
 //
-// Protokol tanımı: protokol.h. MATLAB tarafı: simulasyon/6_esp32/.
+// Protokol tanımı: protocol.h. MATLAB tarafı: simulation/6_esp32/.
 // PIL / açık döngü eşdeğerlik testi (T_KTL_*): ayrı bir Kontrolcu örneği çekirdek
 // 0'da, MATLAB'ın gönderdiği sensör örnekleriyle adım adım koşar (gerçek zamansız).
 // Bu modda kart açılışta metin basmaz; seri hat yalnız ikili paketler içindir.
@@ -23,9 +23,9 @@
 #include <esp_heap_caps.h>
 #include <driver/uart.h>
 #include <xtensa/core-macros.h>
-#include "protokol.h"
-#include "kontrol.h"
-#include "ikiz.h"
+#include "protocol.h"
+#include "control.h"
+#include "twin.h"
 
 #ifndef LED_BUILTIN
 #define LED_BUILTIN 2
@@ -121,7 +121,7 @@ static void kontrolGorevFn(void*) {
     // --- kontrol adımı ---
     kontrol::Cikti ikC;
     if (ikizKip) {
-      // ikiz ölçer → kontrolcü → u ikize (kol_benzetim.m kontrol örneği + 10 alt adım)
+      // ikiz ölçer → kontrolcü → u ikize (arm_sim.m kontrol örneği + 10 alt adım)
       const kontrol::Girdi g = rtIkiz.olc();
       ikC = rtKtl.adim(g);
       rtIkiz.ilerle(ikC.u);

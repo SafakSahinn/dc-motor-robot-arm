@@ -11,13 +11,13 @@
 *.asv
 *.mat
 # simülasyon sonuçları depoda kalsın
-!simulasyon/*.mat
-latex/sema.pdf
-latex/blok_diyagram.pdf
+!simulation/*.mat
+latex/schematic.pdf
+latex/block_diagram.pdf
 
 # Yerelde kalan, depoya girmeyenler
 # makale PDF'leri (telif)
-literatur/**/pdf/
+literature/**/pdf/
 # kişisel ve ders belgeleri
 ozel/
 
@@ -29,4 +29,7 @@ slprj/
 *.slxc
 
 # Simulink taramalarının ham konsol çıktısı (özet *_log.txt dosyalarında)
-*_konsol.txt
+*_console.txt
+
+# README figure scripts: intermediate data
+simulation/readme_figures/*.csv

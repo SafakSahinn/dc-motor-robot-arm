@@ -4,7 +4,7 @@
 
 Tek eklemli bir kol dik yukarıyı gösterdiğinde (≈ 180°) yerçekimi dişlileri birbirine bastırmayı bırakır; kolun dişli boşluğunun hangi yüzüne yaslandığı belirsizleşir. Bu projede bu yüzü **kola sensör koymadan, yalnız motor akımı ve motor açısıyla** kestiren bir algoritma tasarlandı. Dijital ikizde 42 senaryonun hepsinde başarılı (akımın işaretine bakan basit kural 42'de 20), algoritma ESP32'de de çalışıyor.
 
-<p align="center"><img src="assets/yuz_kestirici.gif" width="720" alt="Kol 180 derecede: basit yöntem yanlış yüze düşüp 3 derece sapıyor, yüz kestirici hedefte kalıyor"></p>
+<p align="center"><img src="assets/face_estimator.gif" width="720" alt="Kol 180 derecede: basit yöntem yanlış yüze düşüp 3 derece sapıyor, yüz kestirici hedefte kalıyor"></p>
 
 <p align="center"><i>Kol 180°'de, iki yöntem aynı koşulda. Kırmızı: akımın işaretine bakan basit yöntem, 4,8 s'de yanlış yüze karar verip ≈ 3° sapıyor. Mavi: yüz kestirici hedefte kalıyor. Sapma çizimde 10 kat büyütüldü.</i></p>
 
@@ -13,7 +13,7 @@ Tek eklemli bir kol dik yukarıyı gösterdiğinde (≈ 180°) yerçekimi dişli
 | | |
 |---|---|
 | **Araçlar** | MATLAB R2026b, Simulink, Simscape (Multibody, Electrical), ESP32 (C++, PlatformIO) |
-| **Dene** | tek komut: `sunum_demo` (bkz. [Kendin çalıştır](#8-kendin-çalıştır)) |
+| **Dene** | tek komut: `presentation_demo` (bkz. [Kendin çalıştır](#8-kendin-çalıştır)) |
 
 ## İçindekiler
 
@@ -39,23 +39,23 @@ Kol düşey düzlemde döndüğü için yerçekimi torku $mg\ell\sin\theta$ diş
 - **90° (kol yatay):** ön gerilim en büyük, kolun hangi yüzde durduğu belli.
 - **180° (kol dik yukarı):** ön gerilim sıfır. Kol boşluğun iki ucundan birinde olabilir. Kontrolcü yanlış yüzü varsayarsa kol hedeften **≈ 3°** sapar.
 
-<p align="center"><img src="assets/olu_bolge.svg" width="470" alt="Dişlinin aktarım karakteristiği: ölü bölge ve ön gerilim"></p>
+<p align="center"><img src="assets/dead_zone.svg" width="470" alt="Dişlinin aktarım karakteristiği: ölü bölge ve ön gerilim"></p>
 
 <p align="center"><i>Dişlinin aktarım karakteristiği. Yerçekimi çalışma noktasını ölü bölgeden çıkarır (90°); 0° ve 180°'de çalışma noktası ölü bölgenin ortasında kalır.</i></p>
 
 <details>
 <summary><b>Boşluğun etkisi, 3B fiziksel modelde (animasyon)</b></summary>
 
-<p align="center"><img src="assets/bosluk_salinimi.gif" width="560" alt="Simscape Multibody modelinde boşluk salınımı"></p>
+<p align="center"><img src="assets/backlash_oscillation.gif" width="560" alt="Simscape Multibody modelinde boşluk salınımı"></p>
 
 <p align="center"><i>Simscape Multibody modeli, kol 90°'de: kontrolcü kol açısını geri beslerse boşluk sürekli bir salınım üretiyor (çevrim ≈ 142 ms). Döngü motor tarafından kapatılınca bu salınım kayboluyor; geriye 180°'deki yüz belirsizliği kalıyor, bu proje onu ele alıyor.</i></p>
 </details>
 
 ## 2. Arka plan: literatür ve patentler
 
-Yaklaşık 50 makalenin tam metni okundu (IEEE Xplore, Web of Science, OpenAlex, Semantic Scholar, arXiv), yaklaşık 50 patent incelendi (Google Patents, Espacenet; İngilizce, Çince ve Japonca sorgular). Her kaynağa düşülen notlar: [`literatur/okuma_notlari.md`](literatur/okuma_notlari.md); patent ve ileri atıf taraması: [`literatur/genisletme_2026-11-21.md`](literatur/genisletme_2026-11-21.md).
+Yaklaşık 50 makalenin tam metni okundu (IEEE Xplore, Web of Science, OpenAlex, Semantic Scholar, arXiv), yaklaşık 50 patent incelendi (Google Patents, Espacenet; İngilizce, Çince ve Japonca sorgular). Her kaynağa düşülen notlar: [`literature/reading_notes.md`](literature/reading_notes.md); patent ve ileri atıf taraması: [`literature/expansion_2026-11-21.md`](literature/expansion_2026-11-21.md).
 
-<p align="center"><img src="assets/literatur_gruplari.svg" width="660" alt="Literatürdeki dört grup ve bu çalışmanın yeri"></p>
+<p align="center"><img src="assets/literature_groups.svg" width="660" alt="Literatürdeki dört grup ve bu çalışmanın yeri"></p>
 
 | Grup | Ne yapıyor | Eksik kalan |
 |---|---|---|
@@ -76,7 +76,7 @@ Yaklaşık 50 makalenin tam metni okundu (IEEE Xplore, Web of Science, OpenAlex,
 
 ## 3. Yöntem
 
-<p align="center"><img src="assets/cozum_blok.svg" width="900" alt="Blok şema: ofset tablosu, kontrolcü, sürücü, motor, dişli boşluğu, kol; yüz kestirici motor sinyallerinden yüzü kestirip ofset tablosuna veriyor"></p>
+<p align="center"><img src="assets/solution_block.svg" width="900" alt="Blok şema: ofset tablosu, kontrolcü, sürücü, motor, dişli boşluğu, kol; yüz kestirici motor sinyallerinden yüzü kestirip ofset tablosuna veriyor"></p>
 
 <p align="center"><i>Yeşil blok katkı (yüz kestirici). Turuncu blok sorunun kaynağı. Kol açısı sensörü (kesik çizgi) kontrol döngüsünde yok, yalnız doğrulama için.</i></p>
 
@@ -94,9 +94,9 @@ Tam 180° istekleri kolun geldiği tarafa göre 179,5° / 180,5°'ye kaydırıl�
 |:---:|:---:|:---:|:---:|
 | 180° çevresindeki senaryoların hepsi başarılı (basit yöntem: 42'de 20) | kol yanlış yüzde kaldığında kalıcı hata | açı × kazanç taramasında boşluk salınımı (motor tarafı döngü) | algoritmanın ESP32'de bir adımı (1 kHz döngü) |
 
-<p align="center"><img src="assets/sonuc_42senaryo.png" width="900" alt="sunum_demo çıktısı: üç senaryoda basit yöntem ve yüz kestirici"></p>
+<p align="center"><img src="assets/results_42scenarios.png" width="900" alt="presentation_demo çıktısı: üç senaryoda basit yöntem ve yüz kestirici"></p>
 
-<p align="center"><i><code>sunum_demo</code> çıktısı (gerçekçi koşul: motor milinde AS5600, 1 kHz, sensör gecikmesi ve gürültüsü, sürtünme). Üst: kol açısının hedeften sapması, kırmızı basit yöntem, mavi yüz kestirici, noktalı çizgiler ±0,5° başarı bandı. Alt: gri gerçek temas yüzü (kol sensöründen, yalnız hakem), mavi kestiricinin tahmini.</i></p>
+<p align="center"><i><code>presentation_demo</code> çıktısı (gerçekçi koşul: motor milinde AS5600, 1 kHz, sensör gecikmesi ve gürültüsü, sürtünme). Üst: kol açısının hedeften sapması, kırmızı basit yöntem, mavi yüz kestirici, noktalı çizgiler ±0,5° başarı bandı. Alt: gri gerçek temas yüzü (kol sensöründen, yalnız hakem), mavi kestiricinin tahmini.</i></p>
 
 | Çalışma | Sonuç |
 |---|---|
@@ -109,7 +109,7 @@ Başarı ölçütü (H7): son 1 s ortalama hata ≤ 0,5°, en büyük hata ≤ 1
 
 ## 5. Genişletilmiş değerlendirme
 
-Son turda yöntem önceki çözümlerle karşılaştırıldı ve bilerek zorlandı. Ayrıntılar ve bütün sayılar: [`calisma_notu/benzetim_B1_B3.md`](calisma_notu/benzetim_B1_B3.md). Betikler ve günlükler: [`simulasyon/7_karsilastirma/`](simulasyon/7_karsilastirma/).
+Son turda yöntem önceki çözümlerle karşılaştırıldı ve bilerek zorlandı. Ayrıntılar ve bütün sayılar: [`notes/simulation_B1_B3.md`](notes/simulation_B1_B3.md). Betikler ve günlükler: [`simulation/7_comparison/`](simulation/7_comparison/).
 
 | Çalışma | Soru | Sonuç |
 |---|---|---|
@@ -120,41 +120,41 @@ Son turda yöntem önceki çözümlerle karşılaştırıldı ve bilerek zorland
 | **B1-G** · net torku sıfıra yakın eklemler | Yatay eklem, karşı ağırlıklı ve yay dengeli kolda ne olur? | Kolu bir yüze bastıran net tork yoksa kestirilecek yüz de yok: yatay eklemde **hiçbir yöntem çalışmıyor**. Tek motorla kontrol yoluyla ön yük de kurulamıyor (sayıyla gösterildi). Net tork olduğu sürece (karşı ağırlık, dış yük) yöntem çalışıyor |
 | **B3** · aşınma izleme | Boşluk zamanla büyürse yalnız motor sinyaliyle izlenebilir mi? | Kol dik aşağıdayken iki yönlü yavaş tam geçiş boşluğu ±0,05–0,2° ölçüyor. Boşluk %50 büyüyünce sabit tablo 3–6/12, izlemeli 12/12. Zayıf nokta sürtünme bilgisi: yanlışsa ölçüm kendini güvenli biçimde kapatıyor |
 
-<p align="center"><img src="simulasyon/7_karsilastirma/b1_karsilastirma.png" width="900" alt="B1: patent kuralları ile önerilen yöntemin karşılaştırması"></p>
+<p align="center"><img src="simulation/7_comparison/b1_comparison.png" width="900" alt="B1: patent kuralları ile önerilen yöntemin karşılaştırması"></p>
 
 <p align="center"><i>B1: sürtünmeli ve sürtünmesiz ikizde patent kuralları ile önerilen yüz kestirici.</i></p>
 
 ## 6. Dijital ikiz ve gömülü gerçekleme
 
-Dijital ikiz dört ayrı modelle kuruldu ve birbiriyle karşılaştırıldı: MATLAB betiği (`kol_benzetim.m`), Simulink blok modeli, Simscape fiziksel modeli (motorun elektrik tarafıyla birlikte) ve Simscape Multibody 3B modeli. Aşağıdaki komutlar `simulasyon/simulink` klasöründe çalıştırılır.
+Dijital ikiz dört ayrı modelle kuruldu ve birbiriyle karşılaştırıldı: MATLAB betiği (`arm_sim.m`), Simulink blok modeli, Simscape fiziksel modeli (motorun elektrik tarafıyla birlikte) ve Simscape Multibody 3B modeli. Aşağıdaki komutlar `simulation/simulink` klasöründe çalıştırılır.
 
 ### 6.1 Mekanik yapı (Simscape Multibody, 3B)
 
-<p align="center"><img src="assets/mb_3b_gorunum.png" width="560" alt="Simscape Multibody 3B görünüm: motor gövdesi, rotor, kol ve uç kütlesi"></p>
+<p align="center"><img src="assets/mb_3d_view.png" width="560" alt="Simscape Multibody 3B görünüm: motor gövdesi, rotor, kol ve uç kütlesi"></p>
 
 <p align="center"><i>Motor gövdesi, rotor (motor açısı φ), 15 cm kol ve uç kütlesi; yerçekimi aşağı. Açı tanımı: 0° kol sarkık, 90° yatay, 180° dik yukarı. Dişli boşluğu rotor ile kol eklemi arasında.</i></p>
 
-`open('mb_kol_model.slx')` modeli açar; `mb_animasyon(5)` Mechanics Explorer'da koşturur (arayüzlü MATLAB gerekir).
+`open('mb_arm_model.slx')` modeli açar; `mb_animation(5)` Mechanics Explorer'da koşturur (arayüzlü MATLAB gerekir).
 
 <details>
 <summary><b>Multibody modelinin blok şeması</b></summary>
 
-<p align="center"><img src="assets/mb_kol_model__ust.png" width="900" alt="mb_kol_model blok şeması"></p>
+<p align="center"><img src="assets/mb_arm_model__top.png" width="900" alt="mb_arm_model blok şeması"></p>
 
 <p align="center"><i>Alt kısım 3B mekanizma (dünya çerçevesi, rotor ve kol için iki döner eklem, rotor diski, kol, uç kütlesi, gövde). Ortada yeşil 1B mekanik ağ (dişli boşluğu, sönümler, tork kaynakları), 3B dünyaya bağlı. Sağ üstte ayrık zamanlı kontrolcü ve sensör modeli, yük bloğu.</i></p>
 </details>
 
 ### 6.2 Fiziksel model (Simscape)
 
-<p align="center"><img src="assets/sm_kol_model__ust.png" width="900" alt="sm_kol_model: Simscape fiziksel modeli"></p>
+<p align="center"><img src="assets/sm_arm_model__top.png" width="900" alt="sm_arm_model: Simscape fiziksel modeli"></p>
 
 <p align="center"><i>Yeşil çizgiler mekanik bağlantılar: JM motor rotoru, <b>dis</b> dişli boşluğu (sert durdurucu: boşluk + dişli sertliği + temas sönümü), JL kol, bM / bL sürtünme ve sönüm, açı ölçerler. Sağda kontrolcü ve yük (yerçekimi torku) blokları.</i></p>
 
-`open('sm_kol_model.slx')`
+`open('sm_arm_model.slx')`
 
 ### 6.3 Elektrik tarafı (Simscape, gerilim sürüşü)
 
-<p align="center"><img src="assets/sm_motor_model__ust.png" width="900" alt="sm_motor_model: motorun elektrik tarafı eklenmiş Simscape modeli"></p>
+<p align="center"><img src="assets/sm_motor_model__top.png" width="900" alt="sm_motor_model: motorun elektrik tarafı eklenmiş Simscape modeli"></p>
 
 <p align="center"><i>Aynı model, motorun elektrik devresiyle: mavi çizgiler elektrik (kaynak → akım ölçer → DC motor: sargı direnci, endüktans, zıt EMK). Sağ altta sürücü (DRV8874 akım sınırıyla gerilim sürüşü) ve gürültülü akım ölçümü (INA228 modeli).</i></p>
 
@@ -162,15 +162,15 @@ Dijital ikiz dört ayrı modelle kuruldu ve birbiriyle karşılaştırıldı: MA
 
 ### 6.4 Blok modeli (Simulink)
 
-<p align="center"><img src="assets/kol_model__ust.png" width="820" alt="kol_model: Simulink blok modeli"></p>
+<p align="center"><img src="assets/arm_model__top.png" width="820" alt="arm_model: Simulink blok modeli"></p>
 
 <p align="center"><i>Tesis (iki kütle + boşluk + yerçekimi), sensör (nicemleme, gecikme, gürültü) ve kontrolcü ayrı bloklar. Betikle aynı denklemleri ve aynı çözücüyü kullanıyor.</i></p>
 
-`open('kol_model.slx')`
+`open('arm_model.slx')`
 
 ### 6.5 Modeller birbirini doğruluyor
 
-<p align="center"><img src="assets/ust_uste.png" width="900" alt="Betik, Simulink ve Simscape modellerinin üst üste zaman yanıtları"></p>
+<p align="center"><img src="assets/overlay.png" width="900" alt="Betik, Simulink ve Simscape modellerinin üst üste zaman yanıtları"></p>
 
 <p align="center"><i>Aynı iki koşulda betik, Simulink ve Simscape eğrileri üst üste. Alt satır farkı gösteriyor: Simulink − betik tam sıfır, Simscape − betik en çok 0,89° (8 s sonunda, kalıcı salınımda) ve 0,029°.</i></p>
 
@@ -182,11 +182,11 @@ Dijital ikiz dört ayrı modelle kuruldu ve birbiriyle karşılaştırıldı: MA
 
 ### 6.7 ESP32 gerçeklemesi
 
-Kontrolcü, gözlemci ve yüz kestirici C++'a çevrildi ([`firmware/src/kontrol.cpp`](firmware/src/kontrol.cpp)) ve ESP32'de 1 kHz'te koşuyor (adım başına ≈ 4 µs). PIL kipinde kart, seri protokol üzerinden MATLAB ikiziyle adım adım eşzamanlı koşuyor ([`simulasyon/6_esp32/`](simulasyon/6_esp32/)): 84 senaryoda kart ile MATLAB aynı kararları verdi. İkizin kendisi de kartta gerçek zamanlı koşturuldu (42/42, döngü bütçesinin %19'u).
+Kontrolcü, gözlemci ve yüz kestirici C++'a çevrildi ([`firmware/src/control.cpp`](firmware/src/control.cpp)) ve ESP32'de 1 kHz'te koşuyor (adım başına ≈ 4 µs). PIL kipinde kart, seri protokol üzerinden MATLAB ikiziyle adım adım eşzamanlı koşuyor ([`simulation/6_esp32/`](simulation/6_esp32/)): 84 senaryoda kart ile MATLAB aynı kararları verdi. İkizin kendisi de kartta gerçek zamanlı koşturuldu (42/42, döngü bütçesinin %19'u).
 
 ### 6.8 Donanım mimarisi (tasarlandı, kurulmadı)
 
-<p align="center"><img src="assets/mimari_donanim.svg" width="900" alt="Donanım mimarisi: güç ve mekanik yol, ölçüm, kontrol ve kayıt"></p>
+<p align="center"><img src="assets/architecture_hardware.svg" width="900" alt="Donanım mimarisi: güç ve mekanik yol, ölçüm, kontrol ve kayıt"></p>
 
 <p align="center"><i>Üst sıra güç ve mekanik yol (adaptör → DRV8874 → INA228 → motor → boşluk kaplini → kol mili → kol). Orta sıra ölçüm: motor arka milinde AS5600 (kontrolcünün gördüğü), TMP117 sıcaklık, kol milinde AS5600 (yalnız doğrulama). Alt sıra ESP32 1 kHz kontrol döngüsü ve bilgisayar.</i></p>
 
@@ -220,7 +220,7 @@ Proje Kasım 2026 sonunda **benzetim çalışması olarak kapatıldı**. Donanı
 
 ## 8. Kendin çalıştır
 
-**Gereken:** MATLAB (R2026b ile denendi). `sunum_demo` için ek araç kutusu gerekmez. Modelleri açmak için Simulink ve Simscape (+ Simscape Multibody) gerekir.
+**Gereken:** MATLAB (R2026b ile denendi). `presentation_demo` için ek araç kutusu gerekmez. Modelleri açmak için Simulink ve Simscape (+ Simscape Multibody) gerekir.
 
 **Adım 1: kodu indir**
 
@@ -233,11 +233,11 @@ Proje Kasım 2026 sonunda **benzetim çalışması olarak kapatıldı**. Donanı
 **Adım 2: MATLAB'da gösterimi çalıştır**
 
 ```matlab
-cd(fullfile(getenv('USERPROFILE'), 'Downloads', 'dc-motor-robot-arm-main', 'simulasyon', '5_planlama'))
-sunum_demo
+cd(fullfile(getenv('USERPROFILE'), 'Downloads', 'dc-motor-robot-arm-main', 'simulation', '5_planning'))
+presentation_demo
 ```
 
-Yolu kendi indirdiğin yere göre değiştir ya da MATLAB'ın **Current Folder** panelinde `simulasyon/5_planlama` klasörüne gidip `sunum_demo` yaz.
+Yolu kendi indirdiğin yere göre değiştir ya da MATLAB'ın **Current Folder** panelinde `simulation/5_planning` klasörüne gidip `presentation_demo` yaz.
 
 > **Windows notu:** "Tümünü ayıkla" ZIP'i çoğu zaman iç içe iki klasöre açar (`dc-motor-robot-arm-main\dc-motor-robot-arm-main\...`). `cd` hata verirse klasör adını iki kez yaz.
 
@@ -255,34 +255,36 @@ ve [Sonuçlar](#4-sonuçlar) bölümündeki gibi 6 grafikli bir şekil açılır
 
 | Ne | Dosya | Nasıl |
 |---|---|---|
-| Gösterim (yukarıda) | [`simulasyon/5_planlama/sunum_demo.m`](simulasyon/5_planlama/sunum_demo.m) | `sunum_demo` (dosya yazmaz) |
-| README animasyonlarını yeniden üret | [`simulasyon/5_planlama/sunum_animasyon.m`](simulasyon/5_planlama/sunum_animasyon.m) | `sunum_animasyon` (≈ 1 dk, `assets/` içindeki dosyaların üstüne yazar) |
-| Dijital ikizin çekirdeği | [`simulasyon/kol_benzetim.m`](simulasyon/kol_benzetim.m) | `edit ../kol_benzetim.m` |
-| Simulink / Simscape modelleri | [`simulasyon/simulink/`](simulasyon/simulink/) | `open('../simulink/sm_kol_model.slx')` |
-| Genişletilmiş değerlendirme (B1–B3) | [`simulasyon/7_karsilastirma/`](simulasyon/7_karsilastirma/) | betikler ve `*_log.txt` sonuç günlükleri |
+| Gösterim (yukarıda) | [`simulation/5_planning/presentation_demo.m`](simulation/5_planning/presentation_demo.m) | `presentation_demo` (dosya yazmaz) |
+| README animasyonlarını yeniden üret | [`simulation/5_planning/presentation_animation.m`](simulation/5_planning/presentation_animation.m) | `presentation_animation` (≈ 1 dk, `assets/` içindeki dosyaların üstüne yazar) |
+| Dijital ikizin çekirdeği | [`simulation/arm_sim.m`](simulation/arm_sim.m) | `edit ../arm_sim.m` |
+| Simulink / Simscape modelleri | [`simulation/simulink/`](simulation/simulink/) | `open('../simulink/sm_arm_model.slx')` |
+| Genişletilmiş değerlendirme (B1–B3) | [`simulation/7_comparison/`](simulation/7_comparison/) | betikler ve `*_log.txt` sonuç günlükleri |
 | ESP32 yazılımı | [`firmware/`](firmware/) | PlatformIO projesi |
 
-> Araştırma betikleri (`yuz_kestirici`, `mod1_kestirici`, B1–B3 taramaları) uzun sürer ve günlük dosyalarının üstüne yazar. Hızlı bakış için `sunum_demo` kullan.
+> Araştırma betikleri (`face_estimator`, `mode1_estimator`, B1–B3 taramaları) uzun sürer ve günlük dosyalarının üstüne yazar. Hızlı bakış için `presentation_demo` kullan.
 
 ## 9. Dosya yapısı
+
+Dosya ve klasör adları İngilizce; kod yorumları, konsol çıktıları ve `notes/` içindeki çalışma notları Türkçe.
 
 ```
 dc-motor-robot-arm/
 ├── README.md, BENIOKU.md      # bu sayfa (İngilizce / Türkçe)
 ├── assets/                    # README'deki görseller ve animasyonlar
-├── simulasyon/
-│   ├── kol_benzetim.m         # dijital ikiz: iki kütle + boşluk + yerçekimi + kontrol + sensörler
-│   ├── secenek_duzenek.m      # düzenek parametre setleri (her yerde 'D' düzeneği kullanılıyor)
-│   ├── parametreler.m         # temel fiziksel parametreler
-│   ├── rejim_sinifla.m        # bir koşuyu sınıflandırır (oturdu, salınıyor, kayıyor)
-│   ├── 5_planlama/            # yüz kestirici: belirsiz bant, üst sınır, kestirici, dayanıklılık, gösterim
+├── simulation/
+│   ├── arm_sim.m              # dijital ikiz: iki kütle + boşluk + yerçekimi + kontrol + sensörler
+│   ├── setup_options.m        # düzenek parametre setleri (her yerde 'D' düzeneği kullanılıyor)
+│   ├── parameters.m           # temel fiziksel parametreler
+│   ├── classify_regime.m      # bir koşuyu sınıflandırır (oturdu, salınıyor, kayıyor)
+│   ├── 5_planning/            # yüz kestirici: belirsiz bant, üst sınır, kestirici, dayanıklılık, gösterim
 │   ├── 6_esp32/               # seri protokol, PIL, kart üstü ikiz
-│   ├── 7_karsilastirma/       # genişletilmiş değerlendirme B1–B3 (patent, literatür, ön yük, aşınma)
+│   ├── 7_comparison/          # genişletilmiş değerlendirme B1–B3 (patent, literatür, ön yük, aşınma)
 │   └── simulink/              # Simulink / Simscape / Multibody modelleri ve karşılaştırmalar
 ├── firmware/                  # ESP32 C++ kodu (kontrolcü, gözlemci, yüz kestirici, protokol)
-├── calisma_notu/              # çalışma notları: çerçeve, mimari, ESP32, deney protokolü, B1–B3
-├── literatur/                 # sorgular, tarama özetleri, okuma notları, patent taraması
-└── matlab/, latex/, sekiller/ # temel model (ek)
+├── notes/                     # çalışma notları: çerçeve, mimari, ESP32, deney protokolü, B1–B3
+├── literature/                # sorgular, tarama özetleri, okuma notları, patent taraması
+└── matlab/, latex/, figures/  # temel model (ek)
 ```
 
 ---
@@ -294,7 +296,7 @@ dc-motor-robot-arm/
 
 Motor değerleri CTMS kılavuzundaki örnek motordan alındı [1]. Açı $\theta$ dik aşağıdan ölçülüyor: $\theta = 0$ kol sarkık, $90^\circ$ yatay, $180^\circ$ dik yukarı.
 
-![Fiziksel şema](sekiller/model_sema.png)
+![Fiziksel şema](figures/model_schematic.png)
 
 **Durumlar, giriş, çıkış:** $x_1 = \theta$ (kol açısı), $x_2 = \dot\theta$ (açısal hız), $x_3 = i$ (sargı akımı), $u = V$ (motor gerilimi), $y = \theta$. Üç durum, bir giriş, bir çıkış: SISO, doğrusal olmayan ($\sin\theta$ yüzünden), zamanla değişmeyen.
 
@@ -317,7 +319,7 @@ $$\dot x_1 = x_2, \qquad \dot x_2 = \frac{K x_3 - b x_2 - mg\ell\sin x_1}{J}, \q
 
 Sayısal olarak: $\dot x_2 = 0.952\,x_3 - 9.52\,x_2 - 4.67\sin x_1$ ve $\dot x_3 = 2\,u - 2\,x_3 - 0.02\,x_2$. Kolu yatay tutmak $mg\ell/K \approx 4,9$ A, dururken ≈ 4,9 V gerektiriyor; 12 V besleme rahatça yetiyor.
 
-![Blok diyagram](sekiller/model_blok_diyagram.png)
+![Blok diyagram](figures/model_block_diagram.png)
 
 **90°'de doğrusallaştırma.** Denge noktası $x^{eq} = (\theta_0, 0, 4.9\sin\theta_0)$, $u^{eq} = 4.9\sin\theta_0$ V. 90°'de Jacobian'daki tek duruma bağlı terim $-4.67\cos x_1$ sıfırlanıyor:
 
@@ -327,12 +329,12 @@ $$A = \begin{bmatrix} 0 & 1 & 0\\ 0 & -9.52 & 0.952\\ 0 & -0.02 & -2\end{bmatrix
 
 **Açık çevrim benzetimi.** Sabit denge gerilimiyle (4,905 V) 80°'den bırakılan kol 90°'ye doğru çok yavaş yaklaşıyor, 90°'de bırakılan kıpırdamıyor, 100°'den bırakılan uzaklaşıp tam tur atıyor ve 90°'ye (450°) geri geliyor. Masanın kenarındaki bir bilye gibi: sabit gerilim kolu 90°'de tutmaya yetmiyor, geri besleme gerekiyor. Gerçek düzenekte dişli kutusu olacağı için model, ana projede kullanılan boşluklu iki kütleli modele genişletildi.
 
-![Açık çevrim cevabı](sekiller/model_acik_cevrim.png)
+![Açık çevrim cevabı](figures/model_open_loop.png)
 
 ```matlab
 cd matlab
-acik_cevrim      % ode45 açık çevrim benzetimi + özdeğerler
-animasyon        % 2B kol animasyonu -> sekiller/model_animasyon.gif
+open_loop      % ode45 açık çevrim benzetimi + özdeğerler
+animation      % 2B kol animasyonu -> figures/model_animation.gif
 ```
 </details>
 
@@ -348,7 +350,7 @@ animasyon        % 2B kol animasyonu -> sekiller/model_animasyon.gif
 8. A. Ghaffari, E. Mohammadiasl, "Calculating the frequency of oscillation for servo axes distressed by clearance or preloading," *IEEE/ASME Trans. Mechatronics*, 18(3), 2013.
 9. Patentler: Toyoda JPH07200018A (1993), Lenze US12259034B2, Comau US11602838B2, KUKA DE102017211549A1, Panasonic WO2026074901A1.
 
-Tam liste ve okuma notları: [`literatur/okuma_notlari.md`](literatur/okuma_notlari.md).
+Tam liste ve okuma notları: [`literature/reading_notes.md`](literature/reading_notes.md).
 
 ---
 
