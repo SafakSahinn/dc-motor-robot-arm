@@ -37,7 +37,7 @@ namespace kontrol {
 enum KesMod : uint8_t { KES_KAPALI = 0, KES_EDILGEN = 1, KES_OLAY = 2, KES_YOKLAMA = 3, KES_OLAY_YOKLAMA = 4 };
 enum HizKaynak : uint8_t {
   HIZ_GIRDI = 0,     // Girdi.v kullanılır (ikizdeki p.fv = Inf: gerçek motor hızı; PIL eşdeğerliği için)
-  HIZ_GOZLEMCI = 1,  // gözlemcinin w^'si (donanımda seçilen yöntem, architecture.md)
+  HIZ_GOZLEMCI = 1,  // gözlemcinin w^'si (donanımda seçilen yöntem, architecture.tr.md)
 };
 
 // Ayarlar = aynı zamanda T_KTL_BASLAT paketinin yükü (180 B, little-endian, packed).

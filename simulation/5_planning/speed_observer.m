@@ -1,7 +1,7 @@
 function speed_observer
 % SPEED_OBSERVER  Kontrolcünün hız terimi ideal motor hızı yerine gözlemcinin w^'si olursa (p.vKaynak).
 % Şimdiye kadarki 42 senaryo sonuçlarında p.fv = Inf: P-PI motor hızını HATASIZ görüyordu. Donanımda
-% hız tork gözlemcisinden gelecek (architecture.md §4.1, kartta kontrol::HIZ_GOZLEMCI).
+% hız tork gözlemcisinden gelecek (architecture.tr.md §4.1, kartta kontrol::HIZ_GOZLEMCI).
 % Kurulum current_noise.m'nin "INA228 taban" satırı (1 kHz, AS5600 motor milinde, gM 0,4 ms,
 % nM 0,043°, olay+yoklama, yokOrta 0,6, vDurF 10 Hz, gözlemci torku INA228: tPen 0,54 ms,
 % tGec 0,1 ms, akım döngüsü 500 Hz). Kazançlar (KV, KI, kp = 0,50²·Ks/KV) değişmez.

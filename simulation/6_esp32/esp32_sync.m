@@ -1,7 +1,7 @@
 function n = esp32_sync(sp, sira)
 % ESP32_SYNC  PC ile kartın bayt akışını yeniden hizalar; atılan bayt sayısını döndürür.
 %   Benzersiz yüklü bir T_YANKI gönderir, kendi yankısını görene dek gelen her şeyi atar.
-%   Neden (esp32.md Adım 6): ara sıra bir yanıt PC'ye ancak bir SONRAKİ istek yazılınca ulaşıyor
+%   Neden (esp32.tr.md Adım 6): ara sıra bir yanıt PC'ye ancak bir SONRAKİ istek yazılınca ulaşıyor
 %   (kart isteği işlemiş, UART'ı boşalmış: takılma USB / Windows yolunda). Zaman aşımından sonra
 %   gelen bu eski yanıt bir sonraki isteğin yanıtı sanılır ("bozuk"). Senkron eski baytları atar;
 %   yankının kendisi takılırsa yeni yankı onu iter (en çok 5 deneme).

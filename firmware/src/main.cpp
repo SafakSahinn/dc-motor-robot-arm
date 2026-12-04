@@ -364,7 +364,7 @@ static void haberlesmeGorevFn(void*) {
   Serial.setRxBufferSize(4096);
   // TX halka tamponu: varsayılan 0'da yazan görev her 128 B'lık FIFO dolumunu kesmeyle bekliyor
   // ve toplu okumada (T_KAYIT_OKU / T_IKIZ_OKU) ara sıra yanıtın son 384 B'ı (3 FIFO) PC'den
-  // yeni bir bayt gelene dek kartta takılı kalıyordu (adım 6, esp32.md). Halka tamponla yazım
+  // yeni bir bayt gelene dek kartta takılı kalıyordu (adım 6, esp32.tr.md). Halka tamponla yazım
   // ISR'nin boşalttığı tampona kopyalanır.
   Serial.setTxBufferSize(4096);
   Serial.setTimeout(100);   // readBytes en fazla 100 ms bekler

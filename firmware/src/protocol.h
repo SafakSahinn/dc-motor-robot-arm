@@ -76,7 +76,7 @@ struct __attribute__((packed)) Istat {
   uint32_t baud;         // şu anki baud
   uint32_t islemMaksUs;  // paket tamamlandı → cevap yazıldı, en uzun süre
   uint32_t calismaMs;    // millis()
-  uint32_t txDurtme;     // yanıt sonrası TX boşalmadı, TX kesmesi elle açıldı (adım 6, esp32.md)
+  uint32_t txDurtme;     // yanıt sonrası TX boşalmadı, TX kesmesi elle açıldı (adım 6, esp32.tr.md)
 };
 
 uint16_t crc16(const uint8_t* v, size_t n, uint16_t crc = 0xFFFF);

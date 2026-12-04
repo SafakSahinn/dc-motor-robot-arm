@@ -128,7 +128,7 @@ function out = arm_sim(p, theta0_deg, wc)
 %                     RMS beyaz gürültü (her kontrol örneğinde bir), tOfs [N m], tKaz (1). Gürültü ayrı
 %                     rastgele akıştan (tohum p.tTohum, varsayılan 2). Hepsi p.dt çözünürlüğünde.
 % p.vKaynak (varsayılan 'olcum': v yukarıdaki gibi p.fv'ye göre): 'gozlemci' ise P-PI'nin hız terimi
-%   tork gözlemcisinin w^'si olur (donanımdaki seçim, architecture.md §4.1; kartta kontrol::HIZ_GOZLEMCI).
+%   tork gözlemcisinin w^'si olur (donanımdaki seçim, architecture.tr.md §4.1; kartta kontrol::HIZ_GOZLEMCI).
 %   Kartla aynı sıra: v, yüz kestirici bloğunda o örnekte GÜNCELLENMİŞ w^'dir (e satırından hemen önce
 %   atanır). Yalnız yuzKes açıkken (gözlemci yalnız orada var); değilse hata. ktlKayit'te KT.v = w^.
 % p.ktlKayit = true (yalnız yuzKes açıkken; varsayılan kapalı): her kontrol örneğinin girdi ve çıktısı

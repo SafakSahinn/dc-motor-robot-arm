@@ -12,7 +12,7 @@
 //   Girdi g = ikiz.olc();  Cikti c = ktl.adim(g);  ikiz.ilerle(c.u);
 // olc() alt adım 0'ın ölçüm kısmı, ilerle() alt adım 0'ın kalanı + 1..alt-1.
 //
-// Sayısal kurallar (firmware/twin_benchmark ölçümü, esp32.md Adım 6):
+// Sayısal kurallar (firmware/twin_benchmark ölçümü, esp32.tr.md Adım 6):
 //  * float. double yalnız baslat()'ta. ESP32'de double yazılımla: 2,1 ms/ms, bütçe dışı.
 //  * Açılar HEDEFE GÖRE FARK: x = {phi - thRef, dphi, th - thRef, dth}. Mutlak açı (≈ 3,14 rad)
 //    float'ta 2,4e-7 rad adımla tutulur, RK4 artışları ~1e-7 rad: mutlak durum 8 s'de 2e-3 rad

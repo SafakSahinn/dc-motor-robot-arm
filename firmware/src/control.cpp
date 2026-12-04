@@ -108,7 +108,7 @@ KONTROL_HIZLI Cikti Kontrolcu::adim(const Girdi& g) {
   const Ayar& a = a_;
   const int mod = a.kesMod;
 
-  // --- ölçüm: tur içi ham açıyı toplam sayıma aç (architecture.md: Δ [-2048, 2048) aralığına sarılır)
+  // --- ölçüm: tur içi ham açıyı toplam sayıma aç (architecture.tr.md: Δ [-2048, 2048) aralığına sarılır)
   int32_t d = (int32_t)g.ham - (int32_t)hamOnc_;
   if (d >= 2048) d -= 4096; else if (d < -2048) d += 4096;
   hamOnc_ = g.ham;
