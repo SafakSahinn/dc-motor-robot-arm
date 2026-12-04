@@ -1,5 +1,7 @@
 # ESP32 kolu: çalışma notu
 
+[English](esp32.md) · **Türkçe**
+
 Kart: ESP32-S (klasik ESP32-D0WD-V3 rev 3.1, 2 çekirdek 240 MHz, FPU), USB köprüsü CP2102 (COM4).
 Firmware: `firmware/` (PlatformIO, Arduino-ESP32). MATLAB tarafı: `simulation/6_esp32/`.
 Yol haritası: 1) ortam, 2) seri protokol, 3) 1 kHz görev iskeleti, 4) algoritmanın C'ye çevrilmesi,
@@ -150,7 +152,7 @@ olay+yoklama, rampa), doyum, anti-windup, integral ölü bandı, sürücü ölü
   **Çıktı** (20 B): u, w^, d^, s_of, s^, yoklama evresi, hesap süresi (çevrim).
   **Ayar** (180 B): aynı zamanda paket yükü; MATLAB karşılığı `ctl_config_pack.m`.
 - **Çok tur sayımı:** her örnekte Δ = ham − önceki, [−2048, 2048)'e sarılır, int32 sayaca
-  eklenir (`architecture.md`'deki tarif). Başlangıç sayımı `Ayar.ilkSayim`.
+  eklenir (`architecture.tr.md`'deki tarif). Başlangıç sayımı `Ayar.ilkSayim`.
 - **float ve büyük açı:** 180°'de sayım ≈ 61 440; float açıyı (≈ 3,14 rad) 2,4e-7 rad adımla
   tutar, gözlemcinin 1 ms'lik artışları ise ~1e-6 rad. Bu yüzden açılar hep fark olarak
   hesaplanır: hedef = `refC` sayım + `refF` kesir, gözlemci phi^ yerine (phi^ − son ölçüm)
@@ -166,7 +168,7 @@ olay+yoklama, rampa), doyum, anti-windup, integral ölü bandı, sürücü ölü
 - **Hız kaynağı:** `HIZ_GIRDI` (dışarıdan verilen motor hızı) ya da `HIZ_GOZLEMCI` (w^).
   **Dikkat:** 42 senaryonun kurulumunda `p.fv = Inf`, yani ikizde kontrolcü motor hızını
   **hatasız** görüyor. Eşdeğerlik testi bu yüzden `HIZ_GIRDI` ile koşar. Donanımda hız
-  gözlemciden gelecek (`architecture.md` §4.1 güncellemesi); ikizde bu henüz sınanmadı (aşağıda).
+  gözlemciden gelecek (`architecture.tr.md` §4.1 güncellemesi); ikizde bu henüz sınanmadı (aşağıda).
 - `baslat()` double hesaplar yüzünden ~1 ms sürer. 1 kHz görevde çağrılmaz: haberleşme görevi
   hazır nesneyi kurar, kontrol görevi kopyalar.
 - Kazanç: `kp`, `KV`, `KI` ayardan gelir (42 senaryoda r_gs 0,50 sabit). Açıya göre tablo
@@ -206,7 +208,7 @@ uzun 37,7 µs (yalnız ilk tur); periyot sapması en çok 1,7 µs, kaçan kesme 
 ### Açık kalan
 
 - ~~**Hız kaynağı**~~ **KAPANDI (6 Kasım 2026):** ikize `p.vKaynak = 'gozlemci'` eklendi
-  (`speed_observer.m`, ayrıntı `framing.md` "Kontrolcünün hızı = gözlemcinin w^'si"). w^ ile
+  (`speed_observer.m`, ayrıntı `framing.tr.md` "Kontrolcünün hızı = gözlemcinin w^'si"). w^ ile
   (gozW 40 Hz) iki ikizde de H7 42/42, B13 ≤ 0,32°; ideal hızla aynı. Pay gozW 30–50 Hz.
   `ctl_config_pack.m` bu modda `hizKaynak = 1` (HIZ_GOZLEMCI) gönderiyor. `ctl_equivalence.m`,
   `KTL_VKAYNAK=gozlemci` ile (log `ctl_equivalence_observer_log.txt`): 81/84 senaryo ayrık
@@ -397,7 +399,7 @@ Sıradaki: ESP32 kolunda adım 7 (sensör/sürücü kodları, parçalar gelince)
 Kart önce `Kontrolcu::hedefAyarla(thRef)` (hedef sayım/kesir + ofsetin yerçekimi terimi mglN/KsN sin thRef),
 sonra `adim()` koşar. Yoklama bandı `T_KTL_BASLAT`'taki son hedefe göre kalır (ikizdeki p.refYol ile aynı).
 Eski paketler değişmedi; eski PIL ilk 4 senaryo yeni firmware'le 8/8, |du| <= 3e-7. Kullanım:
-`simulation/7_comparison/pil_b1_path.m` (B1 c/d), sonuçlar `notes/simulation_B1_B3.md`.
+`simulation/7_comparison/pil_b1_path.m` (B1 c/d), sonuçlar `notes/simulation_B1_B3.tr.md`.
 
 ## Ek (2026-11-22): θ* arama (kontrol::AyarEk)
 
@@ -406,4 +408,4 @@ tyMaks, tyF, tyArama). Ek varsa kart ikizdeki `p.thYildiz` + `p.tyArama` kuralı
 s^ ~2 s'de 2 kez değişirse hedef tyHiz ile kaydırılır (en çok tyMaks); `hedefAyarla()` referans değişimini
 bildirir (kaydırma sıfırlanır). `ctl_config_pack.m` eki p.tyArama açıksa kendisi ekler. Eski PIL (pil.m)
 yeni firmware'le 84/84, kart-gölge kararları aynı, |du| <= 3,6e-7 (gerileme yok). Kullanım:
-`simulation/7_comparison/gaps/pil_gaps.m`, sonuçlar `notes/simulation_B1_B3.md` "Açıklar".
+`simulation/7_comparison/gaps/pil_gaps.m`, sonuçlar `notes/simulation_B1_B3.tr.md` "Açıklar".

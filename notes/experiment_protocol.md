@@ -1,110 +1,110 @@
-# Deney protokolü: sistem tanılama ve salınım sınırı (donanım)
+# Experiment protocol: system identification and oscillation boundary (hardware)
 
-[English](experiment_protocol.en.md) · **Türkçe**
+**English** · [Türkçe](experiment_protocol.tr.md)
 
-Bu belge, dijital ikizde (`simulation/simulink/`, README madde 4.3) sınanan tanılama yöntemlerini donanımda uygulanacak sıralı bir deney listesine çevirir. Her deneyin yöntemi, benzetimdeki doğruluğu ve gerekçesi README'de; burada yalnız **ne yapılacağı, hangi ayarla, kaydın ne zaman geçerli sayılacağı** var. Analiz betikleri benzetimdeki betiklerle aynı; yalnız girdi, benzetim yerine firmware kaydı olur (`measurement_read` → `K` biçimi).
+This document turns the identification methods tested in the digital twin (`simulation/simulink/`, README item 4.3) into an ordered list of experiments to run on the hardware. The method, simulated accuracy and rationale of each experiment are in the README; this file only says **what to do, with which settings, and when a recording counts as valid**. The analysis scripts are the same as in the simulation; only the input changes, from simulation output to a firmware recording (`measurement_read` → `K` format).
 
-Sayılar D düzeneğinin benzetim değerleridir (J_M = J_L = 0,0036 kg·m², K_s = 10 N·m/rad, 2r = 3°, mgl = 0,24 N·m). Donanımda farklı çıkacakları için "beklenen" sütunları yalnız kabaca denetim içindir.
+The numbers are the simulated values of setup D (J_M = J_L = 0.0036 kg·m², K_s = 10 N·m/rad, 2r = 3°, mgl = 0.24 N·m). They will differ on the hardware, so the "expected" columns are only a rough sanity check.
 
-## 0. Ortak ayarlar
+## 0. Common settings
 
-| Konu | Ayar | Neden |
+| Item | Setting | Reason |
 |---|---|---|
-| Döngü ve kayıt | 1 kHz, kayıt **seyreltmesiz** (her örnek): t, θ_L (kol AS5600 ham, I²C-1), φ (motor arka milindeki AS5600, tur sayımıyla; kol tarafında 0,0029°), Hall sayımı (sağlama), v̂, u, V (PWM görev oranından), i | 4.3'te 5 ms'lik kayıt K_m ve J_M'yi %4–13 bozdu (README 4.2 düzeltmesi) |
-| Hız kestirimi | **Gözlemci** (iki satırlık Euler güncellemesi), bütün deneylerde aynı | Sınır kestiriciye bağlı (README yan soru: fark +0,05–0,10, periyot −0,15). Periyot yöntemi kullanılmaz |
-| Kontrolcü | P–PI (k_p = r_gs²·K_s/K_V, K_V, K_I benzetimle aynı) | r_gs ekseni Ghaffari tanımıyla |
-| Sürücü modu | **Mod 1 (gerilim), bütün deneylerde** | Hızlı akım döngüsü gerekmiyor: tanılama mod 1'de de aynı doğrulukta (README 4.3, 4e). Akım yalnız kayıt için |
-| Meta veri | Firmware sürümü, kazançlar, mod, kestirici, sıcaklıklar, uç kütlesi | Benzetim aynısıyla kurulur |
+| Loop and logging | 1 kHz, logging **without decimation** (every sample): t, θ_L (arm AS5600 raw, I²C-1), φ (AS5600 on the motor's rear shaft, with turn counting; 0.0029° on the arm side), Hall count (cross-check), v̂, u, V (from the PWM duty cycle), i | In 4.3 a 5 ms log corrupted K_m and J_M by 4–13 % (README 4.2 correction) |
+| Speed estimation | **Observer** (two-line Euler update), the same in every experiment | The boundary depends on the estimator (README side question: difference +0.05–0.10, period −0.15). The period method is not used |
+| Controller | P–PI (k_p = r_gs²·K_s/K_V, K_V, K_I the same as in simulation) | r_gs axis as defined by Ghaffari |
+| Driver mode | **Mode 1 (voltage), in every experiment** | No fast current loop is needed: identification is just as accurate in mode 1 (README 4.3, 4e). Current is only logged |
+| Metadata | Firmware version, gains, mode, estimator, temperatures, tip mass | The simulation is set up identically |
 
-**Not (6 Kasım 2026):** φ artık motor arka milindeki AS5600'ten okunuyor (önce Hall enkoderdi, kol tarafında 0,27°). D1–D5'in ikizdeki doğrulukları Hall nicemlemesiyle bulundu; daha ince φ'yle aynı ya da daha iyi olmaları beklenir, ikizde yeniden koşulmadı. 180° çevresindeki yüz kestirici deneyleri D7 olarak §5'te (8 Kasım 2026).
+**Note (6 November 2026):** φ is now read from the AS5600 on the motor's rear shaft (previously the Hall encoder, 0.27° on the arm side). The twin accuracies of D1–D5 were found with Hall quantisation; with a finer φ they are expected to be the same or better, but they were not rerun in the twin. The face estimator experiments around 180° are D7, in §5 (8 November 2026).
 
-## 1. Deney sırası
+## 1. Order of experiments
 
-Sıra bağımlılığa göre: her deney öncekilerin sonucunu kullanır. D1–D2 kol sökülü, D3–D4 kol takılı, D5 motor kilitli, D6 asıl deney.
+Ordered by dependency: each experiment uses the results of the earlier ones. D1–D2 with the arm removed, D3–D4 with the arm mounted, D5 with the motor locked, D6 is the main experiment.
 
-| # | Düzenek | Ne yapılır | Süre × tekrar | Çıkan | Benzetimde doğruluk | Betik |
+| # | Setup | What is done | Duration × repeats | Output | Accuracy in simulation | Script |
 |---|---|---|---|---|---|---|
-| D0 | Kalibrasyon | `architecture.md` §5'in 1–3, 8, 11. maddeleri: Hall enkoder yönü ve sayım/tur, motor AS5600'ün tur sayımı (Hall'a göre kayma yok) ve tur içi doğrusallık tablosu, iki AS5600'ün ayarı (SF = 11, FTH ve HYST kapalı), akım ölçümü kalibrasyonu, döngü zamanlaması (iki I²C hattı birlikte), akım (tork) sınırı | — | Sensör ölçekleri, I_sınır | — | — |
-| D1 | Kol sökülü | Mod 1, açık çevrim, gerilim sinüsü 0,25 Hz (u = 0,4 N·m eşdeğeri, ≈ 9,8 V genlik) | 9 s × 3 | K_m, R_a, J_M, b_M, F_c | K_m %0,05, J_M %0,5, b_M %1,4, F_c %1 | `km_estimate.m`, `ident_JM.m` |
-| D2 | Kol sökülü | Mod 1, açık çevrim, tork sinüsü 0,1 N·m eşdeğeri (V = R_a·u/K_m), 0,02 Hz | 36 s × 3 | F_s | %1–2,5 | `ident_Fs.m` |
-| D3 | Kol takılı | Kol 90°'de durgun başlar. P–PI r_gs 0,8, mod 1, referansa sinüs 90° ± 70°, 0,05 Hz | 21 s × 5 | K_s, mgl, AS5600 sıfırı θ₀ | K_s %0,5–1, mgl %0,1, θ₀ 0,05° | `ident_Ks.m`, `ident_mgl.m` |
-| D4 | Kol takılı | Kol 0°'da asılı başlar. P–PI **r_gs 0,5**, mod 1, referansa sinüs 0° ± 60°, 0,05 Hz | 21 s × 5 | r (boşluk yarı genişliği) | %0,2 | `ident_r.m` |
-| D5 | Motor dişlisi **kilitli** | Kol kontrolcüyle 90°'ye getirilir, motor dişlisi pimle gövdeye sabitlenir, motor kapatılır. Kola aşağı yönde hafif vuruş; vuruş sonrası 0,6 s θ_L | 10 vuruş | c_s, J_L | c_s %3,5, J_L %0,5 | `ident_cs.m` (kilit) |
-| D6 | Kol takılı, asıl deney | Açı × r_gs taraması, her noktada 3 başlangıç sapması (0,2 / 1 / 5°), mod 1 | Bkz. §3 | Kritik r_gs(θ₀) | — | `architecture.md` §4.2 tarama betiği |
-| D7 | Kol takılı, 179–181° | Yüz kestirici: 42 senaryo × 3 tekrar + edilgen karşılaştırma | Bkz. §5 | H7, B12, B13 | İkizde 42/42 | `twin_verify.m` ölçütleri |
+| D0 | Calibration | Items 1–3, 8 and 11 of `architecture.md` §5: Hall encoder direction and counts/turn, turn counting of the motor AS5600 (no slip relative to Hall) and its within-turn linearity table, configuration of both AS5600s (SF = 11, FTH and HYST off), current measurement calibration, loop timing (both I²C buses together), current (torque) limit | — | Sensor scales, I_limit | — | — |
+| D1 | Arm removed | Mode 1, open loop, voltage sine 0.25 Hz (equivalent to u = 0.4 N·m, ≈ 9.8 V amplitude) | 9 s × 3 | K_m, R_a, J_M, b_M, F_c | K_m 0.05 %, J_M 0.5 %, b_M 1.4 %, F_c 1 % | `km_estimate.m`, `ident_JM.m` |
+| D2 | Arm removed | Mode 1, open loop, torque sine equivalent to 0.1 N·m (V = R_a·u/K_m), 0.02 Hz | 36 s × 3 | F_s | 1–2.5 % | `ident_Fs.m` |
+| D3 | Arm mounted | The arm starts at rest at 90°. P–PI r_gs 0.8, mode 1, sine on the reference 90° ± 70°, 0.05 Hz | 21 s × 5 | K_s, mgl, AS5600 zero θ₀ | K_s 0.5–1 %, mgl 0.1 %, θ₀ 0.05° | `ident_Ks.m`, `ident_mgl.m` |
+| D4 | Arm mounted | The arm starts hanging at 0°. P–PI **r_gs 0.5**, mode 1, sine on the reference 0° ± 60°, 0.05 Hz | 21 s × 5 | r (half backlash width) | 0.2 % | `ident_r.m` |
+| D5 | Motor gear **locked** | The controller brings the arm to 90°, the motor gear is pinned to the frame, the motor is switched off. A light downward tap on the arm; θ_L for 0.6 s after the tap | 10 taps | c_s, J_L | c_s 3.5 %, J_L 0.5 % | `ident_cs.m` (lock) |
+| D6 | Arm mounted, main experiment | Angle × r_gs sweep, 3 initial deviations at each point (0.2 / 1 / 5°), mode 1 | See §3 | Critical r_gs(θ₀) | — | `architecture.md` §4.2 sweep script |
+| D7 | Arm mounted, 179–181° | Face estimator: 42 scenarios × 3 repeats + passive comparison | See §5 | H7, B12, B13 | 42/42 in the twin | `twin_verify.m` criteria |
 
-Tanılama toplamı (D1–D5) kurulum hariç ≈ 30 dakika kayıt.
+Identification total (D1–D5): ≈ 30 minutes of recording, setup excluded.
 
-## 2. Her deneyin geçerlilik ölçütü
+## 2. Validity criterion of each experiment
 
-Kayıt bu ölçütü sağlamıyorsa atılır ve tekrarlanır.
+A recording that does not meet its criterion is discarded and repeated.
 
-- **D1:** pencere başına |φ̇| > 2 rad/s olan en az 50 pencere (100 ms). İki tekrar arasında J_M farkı %2'yi aşmamalı.
-- **D2:** her yönde en az bir kopma (aralarında ≤ 50 ms olan iki sayım). Tekrarlar arasında F_s farkı %3'ü aşmamalı. Kopmadan önceki tek başına sayımlar (sürünme) gerçek dişlide benzetimden az olmalı; çoksa algılama penceresi gözden geçirilir.
-- **D3:** dişli tarama boyunca hep aynı yüze yaslı olmalı. Kontrol: δ_m = φ − θ_L, ort(τ_g)'ye karşı tek bir düz çizgi. Yukarı ve aşağı tarama ayrı uydurulur, ortalanır (yöne bağlı hata zıt işaretli).
-- **D4:** |θ| > 10° iken δ_m − τ_g/K_s iki ayrı yatay kümede durmalı (iki dişli yüzü). Kümeler arasında örnek varsa (ters yüz) dişli takırdıyor demektir: r_gs düşürülür. Benzetimde r_gs 0,8 ile kayıtların %7'si ters yüzdeydi, r hatası %1,4–5 oldu.
+- **D1:** at least 50 windows (100 ms) with |φ̇| > 2 rad/s per window. The J_M difference between two repeats must not exceed 2 %.
+- **D2:** at least one breakaway in each direction (two counts ≤ 50 ms apart). The F_s difference between repeats must not exceed 3 %. Isolated counts before breakaway (creep) should be fewer on the real gear than in simulation; if there are many, the detection window is reviewed.
+- **D3:** the gear must stay on the same face throughout the sweep. Check: δ_m = φ − θ_L against mean(τ_g) is a single straight line. The up and down sweeps are fitted separately and averaged (the direction-dependent error has opposite signs).
+- **D4:** while |θ| > 10°, δ_m − τ_g/K_s must sit in two separate horizontal clusters (the two gear faces). Samples between the clusters (wrong face) mean the gear is rattling: lower r_gs. In simulation with r_gs 0.8, 7 % of the samples were on the wrong face and the r error was 1.4–5 %.
 - **D5:**
-  - θ_L tepeden tepeye ≤ 25 AS5600 sayımı (dişli temastan ayrılmasın, ±mgl/K_s = ±1,4°).
-  - Zarf üstel olmalı. Doğrusal azalıyorsa kol yatağında Coulomb sürtünmesi var demektir; c_s formülü geçersiz olur (benzetimde sınanmadı).
-  - Kilit rijit mi? J_L = K_s/ω_n² (K_s D3'ten), kilit pimi ve milin esnemediğini varsayar. Pim esnerse yay "dişli + pim" seri bağlı olur, ω_n düşer, J_L büyük çıkar. Bu yüzden J_L, geometriden (tartı + CAD) bağımsız bir tahminle karşılaştırılır. Fark %5'i aşarsa J_L geometriden alınır.
-  - c_s, sertliğe bağlı olmayan biçimde de hesaplanır: c_s + b_L = 2σ·J_L (σ, sönümlü sinüs uydurmasının zarf üssü). Kilit rijitse bu, 2√(K_s·J_L)·ζ ile aynı.
-- **D6:** her noktada sınıf (`classify_regime`, son 5 s) ve genlik; sınır tanımı benzetimle aynı (sınıf ≥ 3 ve A > 0,5°, herhangi bir başlangıç sapmasında).
+  - θ_L peak to peak ≤ 25 AS5600 counts (the gear must not leave contact, ±mgl/K_s = ±1.4°).
+  - The envelope must be exponential. If it decays linearly, there is Coulomb friction in the arm bearing and the c_s formula is invalid (not tested in simulation).
+  - Is the lock rigid? J_L = K_s/ω_n² (K_s from D3) assumes that the locking pin and the shaft do not flex. If the pin flexes, the spring becomes "gear + pin" in series, ω_n drops and J_L comes out too large. So J_L is compared with an independent estimate from geometry (scale + CAD). If they differ by more than 5 %, J_L is taken from geometry.
+  - c_s is also computed in a way that does not depend on stiffness: c_s + b_L = 2σ·J_L (σ is the envelope exponent of the damped sine fit). If the lock is rigid, this equals 2√(K_s·J_L)·ζ.
+- **D6:** class (`classify_regime`, last 5 s) and amplitude at every point; boundary definition as in simulation (class ≥ 3 and A > 0.5°, for any initial deviation).
 
-## 3. Asıl deney (D6) ve karşılaştırma
+## 3. Main experiment (D6) and comparison
 
-1. D1–D5'in sonuçlarıyla ikiz kurulur (`ident_verify.m`'deki "tanılanan" takımın yerine ölçülen değerler).
-2. İkiz, D6'nın her açısında kritik r_gs'yi öngörür. Benzetimde bu öngörü gerçek sınırı en çok bir tarama adımı (0,05) şaşırdı.
-3. Donanımda tarama, öngörülen sınırın ±0,15 çevresinde 0,05 adımla yapılır (taramayı kısaltır).
-4. Ölçüt: öngörülen − ölçülen sınır farkı. Aynı veri üzerinde Ghaffari (yerçekimsiz) öngörüsü ve önerilen DF öngörüsü de karşılaştırılır (`architecture.md` §4.4).
-5. **Sınır yakınında tek koşuya güvenilmez.** Benzetimde sınırın hemen üstünde (r_gs 1,45) genlik %20 farklı çıktı; bir takımda 1°'lik başlangıç sapması söndü, öteki sapma salındı. Her noktada üç başlangıç sapması zorunlu.
+1. The twin is set up with the results of D1–D5 (measured values in place of the "identified" set in `ident_verify.m`).
+2. The twin predicts the critical r_gs at every angle of D6. In simulation this prediction missed the true boundary by at most one sweep step (0.05).
+3. On the hardware the sweep is done within ±0.15 of the predicted boundary, in steps of 0.05 (shortens the sweep).
+4. Criterion: predicted − measured boundary. On the same data the Ghaffari (gravity-free) prediction and the proposed DF prediction are also compared (`architecture.md` §4.4).
+5. **A single run near the boundary cannot be trusted.** In simulation, just above the boundary (r_gs 1.45) the amplitude differed by 20 %; in one set a 1° initial deviation died out while another oscillated. Three initial deviations at every point are mandatory.
 
-## 4. Donanımdan önce kapatılması gereken açık noktalar
+## 4. Open points to close before the hardware
 
-1. ~~Mod 3 akım döngüsü (D2–D5).~~ **Kapandı (2026-11-02).** Benzetimdeki mod 3'ün (10 kHz, IPROPI → ADC) donanımda karşılığı yoktu. D2–D5 benzetimde mod 1 ile yeniden koşuldu: K_s %0,5–1, r %0,2, c_s aynı, F_s %1–2,5 (README 4.3, 4e). Hızlı akım döngüsü gerekmiyor.
-2. ~~**Akım ölçümü.**~~ **Kapandı (2026-11-06).** İkize INA228 ölçüm modeli eklendi (`current_noise.m`, framing iş sırası 5a): pencere 0,54 ms, gecikme 0,1 ms ve gürültü ≤ 0,02 N·m (beklenenin ≈ 20 katı) sonucu değiştirmiyor. Akım sıfırı her deneyden önce alınır (ofset ±0,02 N·m bozuyor).
-3. ~~**Hız kestirimi.**~~ **Kapandı (2026-11-06).** Gözlemci hızı (w^) ikizde 42 senaryoda ideal hızla aynı sonucu verdi (`speed_observer.m`); firmware'de `HIZ_GOZLEMCI` olarak yazıldı ve kartta ikizle birebir doğrulandı (`notes/esp32.md` adım 4–6).
-4. **D5 için kilit parçası.** Motor dişlisini gövdeye sabitleyen pim ya da kelepçe malzeme ve mekanik tasarıma eklenmeli. Kilit, motor dişlisini dönmeyecek kadar sıkı tutmalı ama kola yük bindirmemeli. **Öneri (onay bekliyor):** kaplinin motor tarafındaki göbeğe radyal delik; gövdeye bağlı basılı tutucudan geçen M3 pim. Kol tarafı serbest kalır.
-5. **Mekanik durdurucunun yeri.** `architecture.md` §3 "0° altı ve 180° üstü" diyor; D7 179–181°'de çalıştığı için durdurucu tam 180°'de olamaz. **Öneri (onay bekliyor):** durdurucular −15° ve 195°, yazılım sınırı −5° ve 190°.
-6. ~~**Yüz kestirici mod 1'de.**~~ **Sınandı ve karara bağlandı (2026-11-08).** İkize motorun elektrik tarafı eklendi (`p.motorElk`; Simscape `sm_motor_model`'e karşı doğrulandı). 42 senaryo mod 1'de (framing iş sırası 5c): nominal koşullarda ve INA228 hatasında 42/42, sargı ısınmasında (R_a ×1,25) da 42/42. Gerçekçi model hatası köşelerinin toplamında tork girişliden 6 senaryo eksik (320 / 326 / 336). Kayıp zıt EMK sönümünden geliyor: mod 2, yani gözlemcinin ŵ'siyle zıt EMK kompanzasyonu (V = R̂_a·u/K̂_m + K̂_m·ŵ), kaybı geri getiriyor. **Karar (2026-11-08, onaylandı):** D7 mod 1'de koşulur (D1–D6 ile aynı sürüş). Sürücü kodu yazılırken firmware'e mod 2 (ŵ) seçeneği eklenir (V'ye K̂_m·ŵ; kontrol katmanı bugün yalnız tork komutu u veriyor). 179/181°'de yanlış yüz görülürse D7 mod 2'de tekrarlanır. Mod 3 seçeneği yok (madde 1).
+1. ~~Mode 3 current loop (D2–D5).~~ **Closed (2026-11-02).** Mode 3 in the simulation (10 kHz, IPROPI → ADC) had no hardware counterpart. D2–D5 were rerun in simulation with mode 1: K_s 0.5–1 %, r 0.2 %, c_s unchanged, F_s 1–2.5 % (README 4.3, 4e). No fast current loop is needed.
+2. ~~**Current measurement.**~~ **Closed (2026-11-06).** An INA228 measurement model was added to the twin (`current_noise.m`, framing work item 5a): a 0.54 ms window, 0.1 ms delay and noise ≤ 0.02 N·m (≈ 20× the expected value) do not change the result. The current zero is taken before every experiment (an offset of ±0.02 N·m breaks it).
+3. ~~**Speed estimation.**~~ **Closed (2026-11-06).** The observer speed (w^) gave the same result as the ideal speed in 42 scenarios in the twin (`speed_observer.m`); it was written into the firmware as `HIZ_GOZLEMCI` and verified on the board to match the twin exactly (`notes/esp32.md` steps 4–6).
+4. **Locking part for D5.** A pin or clamp that fixes the motor gear to the frame must be added to the materials and the mechanical design. The lock must hold the motor gear tightly enough that it cannot turn, without loading the arm. **Proposal (awaiting approval):** a radial hole in the motor-side hub of the coupling; an M3 pin through a printed holder attached to the frame. The arm side stays free.
+5. **Position of the mechanical stop.** `architecture.md` §3 says "below 0° and above 180°"; since D7 works at 179–181°, the stop cannot be exactly at 180°. **Proposal (awaiting approval):** stops at −15° and 195°, software limits at −5° and 190°.
+6. ~~**Face estimator in mode 1.**~~ **Tested and decided (2026-11-08).** The motor's electrical side was added to the twin (`p.motorElk`; verified against Simscape `sm_motor_model`). 42 scenarios in mode 1 (framing work item 5c): 42/42 under nominal conditions and with INA228 error, also 42/42 with winding heating (R_a ×1.25). Summed over the realistic model-error corners it is 6 scenarios short of torque input (320 / 326 / 336). The loss comes from back-EMF damping: mode 2, i.e. back-EMF compensation with the observer's ŵ (V = R̂_a·u/K̂_m + K̂_m·ŵ), recovers it. **Decision (2026-11-08, approved):** D7 is run in mode 1 (the same drive as D1–D6). When the driver code is written, a mode 2 (ŵ) option is added to the firmware (K̂_m·ŵ added to V; today the control layer only outputs the torque command u). If the wrong face is seen at 179/181°, D7 is repeated in mode 2. There is no mode 3 option (item 1).
 
-## 5. D7: 180° çevresinde yüz kestirici (Katkı 1'in donanım sınaması)
+## 5. D7: face estimator around 180° (hardware test of Contribution 1)
 
-İkizdeki 42 senaryonun (`framing.md` iş sırası 3 ve 5) donanımdaki karşılığı. D1–D6'dan sonra yapılır, çünkü kestirici ve ofset tablosu D1–D4'ün ölçtüğü r, K_s, mgl, F_c, J_M'yi kullanır.
+The hardware counterpart of the 42 scenarios in the twin (`framing.md` work items 3 and 5). Done after D1–D6, because the estimator and the offset table use r, K_s, mgl, F_c and J_M measured by D1–D4.
 
-### 5.1 Ayar
+### 5.1 Settings
 
-| Konu | Ayar | Neden |
+| Item | Setting | Reason |
 |---|---|---|
-| Kontrol | Motor tarafı P–PI (r_gs 0,5) + ofset tablosu φ_ref = θ + s^·r + mgl·sin θ / K_s, ofset yüz değişiminde 0,5 s rampalı | İkizdeki kurulum (iş sırası 3) |
-| Kestirici | Olay + yoklama, kartın parametreleri ikizle aynı: gözlemci 40 Hz, `tauEsik` 0,015, `yokA` 0,12, `yokEsik` 0,04, `yokOrta` 0,6, `vDurF` 10 Hz, yoklama bandı ±1° | Ayarlı kestirici (iş sırası 3, 1 kHz ayarı) |
-| Bilinen değerler | r, K_s, mgl, J_M: D1–D4 ölçümü. **F̂_c = 0,9 × ölçülen F_c**, F̂_s ölçülen | F̂_c fazlası yoklamayı bozuyor, eksiği zararsız (iş sırası 4–5b) |
-| Hedef kaydırma | Tam 180° istekleri kolun geldiği tarafa göre 179,5° / 180,5°'ye kaydırılır | Kullanıcı kararı (a), H7 tanımı |
-| Akım | INA228 sıfırı her koşudan önce (motor kapalıyken 0,5 s ortalama) | Ofset ±0,02 N·m'de bozuluyor (iş sırası 5a) |
-| Isınma | Koşulara başlamadan 5 dk ısınma hareketi; TMP117 motor gövdesi sıcaklığı her koşunun meta verisine | F_c sıcaklıkla kayar; kayma tek başına güvenli, model hatalarıyla birleşince pay daralıyor (iş sırası 5b) |
-| Sürücü modu | §0'daki mod 1 (gerilim); yedek mod 2 (zıt EMK kompanzasyonu, gözlemcinin ŵ'siyle) | Mod 1 nominal koşullarda 42/42; yalnız büyük model hatası köşelerinde zıt EMK sönümü birkaç senaryo kaybettiriyor, mod 2 bunu geri getiriyor (framing 5c, §4/6; onaylandı 2026-11-08) |
+| Control | Motor-side P–PI (r_gs 0.5) + offset table φ_ref = θ + s^·r + mgl·sin θ / K_s, offset ramped over 0.5 s on a face change | Setup in the twin (work item 3) |
+| Estimator | Event + probing, board parameters identical to the twin: observer 40 Hz, `tauEsik` 0.015, `yokA` 0.12, `yokEsik` 0.04, `yokOrta` 0.6, `vDurF` 10 Hz, probing band ±1° | Tuned estimator (work item 3, 1 kHz tuning) |
+| Known values | r, K_s, mgl, J_M: measured in D1–D4. **F̂_c = 0.9 × measured F_c**, F̂_s as measured | Overestimating F̂_c breaks probing, underestimating it is harmless (work items 4–5b) |
+| Target shift | Requests for exactly 180° are shifted to 179.5° / 180.5° depending on the side the arm comes from | User decision (a), H7 definition |
+| Current | INA228 zero before every run (0.5 s average with the motor off) | An offset of ±0.02 N·m breaks it (work item 5a) |
+| Warm-up | 5 min warm-up motion before starting the runs; TMP117 motor housing temperature in every run's metadata | F_c drifts with temperature; the drift alone is safe, but combined with model errors the margin narrows (work item 5b) |
+| Driver mode | Mode 1 (voltage) from §0; fallback mode 2 (back-EMF compensation with the observer's ŵ) | Mode 1 gives 42/42 under nominal conditions; only at the large model-error corners does back-EMF damping lose a few scenarios, and mode 2 recovers them (framing 5c, §4/6; approved 2026-11-08) |
 
-### 5.2 Senaryolar
+### 5.2 Scenarios
 
-7 istek (179; 179,25; 179,75; 180; 180,25; 180,75; 181°) × 2 geliş yönü × 3 bozucu = 42 senaryo. Her koşu 8 s.
+7 requests (179; 179.25; 179.75; 180; 180.25; 180.75; 181°) × 2 approach directions × 3 disturbances = 42 scenarios. Each run lasts 8 s.
 
-- **Geliş yönü:** kol önce isteğin 1,1° altında (alttan) ya da üstünde (üstten) kontrolcüyle durdurulur, 2 s bekler, sonra istek basamak olarak verilir. İkizdeki `p.adim = ±1,1°` başlangıcıyla aynı.
-- **Bozucu 1, yok:** yalnız basamak.
-- **Bozucu 2, darbe:** basamaktan 3 s sonra kola 180°'den uzaklaştıran yönde bilinen bir vuruş. İkizdeki darbe 0,05 N·m, 20 ms (25 Hz sinüsün yarım periyodu), yani ≈ 0,6 mN·m·s açısal itme. **Öneri (onay bekliyor):** kolun ucuna ipe asılı küçük bir sarkaç vurucu (ör. 5 g bilye) bilinen bir açıdan bırakılır; itme m·v·ℓ'den hesaplanır, bırakma açısı ilk denemelerde kol AS5600'ün gördüğü tepe sapma ikizdekiyle eşleşecek biçimde ayarlanır. El ile vuruş tekrarlanabilir olmadığından kullanılmaz. Vuruş anı motor akımındaki sıçramadan kayda işaretlenir.
-- **Bozucu 3, yanlış başlangıç yüzü:** mekanik bir şey gerekmez; kestiricinin başlangıç s^'si firmware'e yanlış (−s₀) verilir. İkizdeki `p.yuz0 = −s₀` ile aynı.
+- **Approach direction:** the controller first stops the arm 1.1° below (from below) or above (from above) the request, waits 2 s, then the request is applied as a step. Same as the `p.adim = ±1.1°` start in the twin.
+- **Disturbance 1, none:** the step only.
+- **Disturbance 2, impulse:** 3 s after the step, a known tap on the arm in the direction away from 180°. The impulse in the twin is 0.05 N·m for 20 ms (half a period of a 25 Hz sine), i.e. an angular impulse of ≈ 0.6 mN·m·s. **Proposal (awaiting approval):** a small pendulum striker hanging on a string at the arm tip (e.g. a 5 g ball) is released from a known angle; the impulse is computed from m·v·ℓ, and in the first trials the release angle is adjusted so that the peak deviation seen by the arm AS5600 matches the twin. A hand tap is not repeatable, so it is not used. The moment of impact is marked in the log from the jump in motor current.
+- **Disturbance 3, wrong initial face:** nothing mechanical is needed; the estimator's initial s^ is given to the firmware wrong (−s₀). Same as `p.yuz0 = −s₀` in the twin.
 
-### 5.3 Kayıt ve ölçütler
+### 5.3 Logging and criteria
 
-Kayıt §0'daki alanlara ek olarak: s^, ofsetteki rampalı yüz, yoklama evresi, w^ ve d^ (gözlemci). Hepsi kartın `Cikti` paketinde zaten var (`firmware/src/control.h`). Olay kararı ayrı bir alan değil: yoklama dışında (evre 0) s^'nin değiştiği örnek olaydır.
+Logged in addition to the fields in §0: s^, the ramped face in the offset, probing phase, w^ and d^ (observer). All of them are already in the board's `Cikti` packet (`firmware/src/control.h`). The event decision is not a separate field: a sample where s^ changes outside probing (phase 0) is an event.
 
-| Ölçüt | Tanım | Ölçen | Ölçüm çözünürlüğü |
+| Criterion | Definition | Measured by | Measurement resolution |
 |---|---|---|---|
-| H7 | Son 1 s ortalama kol hatası ≤ 0,5°, en büyük ≤ 1°, B12 sağlanmış | Kol AS5600 (I²C-1), θ₀ D3'ten | 0,088° (0,5° ≈ 6 sayım) |
-| B12 | Son 1 s'de dişlinin yaslandığı yüz doğru: δ = φ − θ_L'nin işareti, \|δ\| ≥ r iken | φ motor AS5600, θ_L kol AS5600 | δ'da ≈ 0,09° (r ≈ 1,5°'ye göre yeterli) |
-| B13 | Yoklama ve sonraki 0,3 s'de kol hareketi ≤ 0,5° (darbesiz senaryolarda) | Kol AS5600 | 0,088°; ikizde en çok 0,43° bulundu, pay az: AS5600 gürültüsüyle birlikte değerlendirilir |
+| H7 | Mean arm error over the last 1 s ≤ 0.5°, maximum ≤ 1°, B12 satisfied | Arm AS5600 (I²C-1), θ₀ from D3 | 0.088° (0.5° ≈ 6 counts) |
+| B12 | The face the gear rests on during the last 1 s is correct: the sign of δ = φ − θ_L, while \|δ\| ≥ r | φ motor AS5600, θ_L arm AS5600 | ≈ 0.09° in δ (sufficient relative to r ≈ 1.5°) |
+| B13 | Arm motion ≤ 0.5° during probing and the following 0.3 s (in scenarios without impulse) | Arm AS5600 | 0.088°; at most 0.43° was found in the twin, so the margin is small: evaluated together with AS5600 noise |
 
-### 5.4 Tekrar ve karşılaştırma
+### 5.4 Repeats and comparison
 
-- Her senaryo 3 tekrar: 126 koşu × (8 s + ≈ 5 s hazırlık) ≈ 30 dk. Darbeli 42 koşu el ile tetiklenir.
-- **Başarı:** ikiz 42/42 veriyor; donanımda her tekrarda 42/42 hedeflenir. Geçemeyen senaryo, D1–D5 değerleriyle kurulmuş ikizde aynı tohumla yeniden koşulur ve iki kayıt yan yana konur: fark modelden mi, donanımdan mı?
-- **Karşılaştırma satırı (Katkı 1'in kanıtı):** aynı 42 senaryo edilgen kestiriciyle (durgunken sign(u)) de koşulur. İkizde sürtünmeli durumda 20/42; donanımda da belirgin biçimde kötü çıkması, olay + yoklamanın gerekli olduğunu gösterir.
-- **Kayma sınaması:** 126 koşunun başında ve sonunda D1 kısaca (1 tekrar) yinelenir; F_c'nin oturum içindeki kayması ölçülür ve iş sırası 5b'nin güvenli aralığıyla karşılaştırılır.
+- Each scenario 3 repeats: 126 runs × (8 s + ≈ 5 s preparation) ≈ 30 min. The 42 runs with impulse are triggered by hand.
+- **Success:** the twin gives 42/42; on the hardware the target is 42/42 in every repeat. A scenario that fails is rerun in the twin built with the D1–D5 values, with the same seed, and the two recordings are put side by side: does the difference come from the model or from the hardware?
+- **Comparison row (evidence for Contribution 1):** the same 42 scenarios are also run with the passive estimator (sign(u) at rest). In the twin with friction it gives 20/42; if it is also clearly worse on the hardware, that shows event + probing is necessary.
+- **Drift test:** D1 is briefly repeated (1 repeat) at the start and at the end of the 126 runs; the drift of F_c within the session is measured and compared with the safe range of work item 5b.

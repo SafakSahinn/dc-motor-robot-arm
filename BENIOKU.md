@@ -109,7 +109,7 @@ Başarı ölçütü (H7): son 1 s ortalama hata ≤ 0,5°, en büyük hata ≤ 1
 
 ## 5. Genişletilmiş değerlendirme
 
-Son turda yöntem önceki çözümlerle karşılaştırıldı ve bilerek zorlandı. Ayrıntılar ve bütün sayılar: [`notes/simulation_B1_B3.md`](notes/simulation_B1_B3.md). Betikler ve günlükler: [`simulation/7_comparison/`](simulation/7_comparison/).
+Son turda yöntem önceki çözümlerle karşılaştırıldı ve bilerek zorlandı. Ayrıntılar ve bütün sayılar: [`notes/simulation_B1_B3.tr.md`](notes/simulation_B1_B3.tr.md). Betikler ve günlükler: [`simulation/7_comparison/`](simulation/7_comparison/).
 
 | Çalışma | Soru | Sonuç |
 |---|---|---|

@@ -314,6 +314,6 @@ Künye notu: dongho.dev ve robonine sayfalarının tam bağlantıları 23 Kasım
 3. İzlenemeyen tek durum, hiç tork aktarılmadan boşlukta kalınan, yerçekiminin de sıfır olduğu durum. Orada **yoklama** (aktif, küçük mutlak itiş) yüzü sorgulayıp durumu gözlenebilir kılar. Yani gözlenebilirlik edilgen değil, **etkin algılamayla** sağlanıyor.
 4. Kanıt: B1/B1-L benzetimleri (sürtünmeli tesiste olay+yok 210/210, soğuk başlangıçta bile) ve STA tespit edilebilirliği analizi.
 
-Bu cevap bildirinin "Hakem soruları" bölümüne de eklenmeli (`notes/simulation_B1_B3.md`).
+Bu cevap bildirinin "Hakem soruları" bölümüne de eklenmeli (`notes/simulation_B1_B3.tr.md`).
 
 **Patent ile akademik yenilik farkı (kullanıcıyla konuşuldu).** Bir patentin varlığı, akademik yeniliği kendiliğinden ne kanıtlar ne de bozar. Panasonic'in 2024 başvurusu iki şeyi gösteriyor: sorun sanayide güncel, ve motor tarafıyla çözülmek isteniyor. Teşhisli bir olumsuz donanım sonucu da ikinci bir çalışmaya veri olur.

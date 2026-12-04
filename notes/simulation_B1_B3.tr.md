@@ -1,5 +1,7 @@
 # Benzetim B1–B3: önceki yöntemlerle karşılaştırma ve ön yük
 
+[English](simulation_B1_B3.md) · **Türkçe**
+
 Son tur benzetimlerinin çalışma notu (21–24 Kasım 2026). Proje bu turdan sonra benzetim çalışması olarak kapatıldı, donanım aşamasına geçilmedi. Notta geçen "donanımda doğrulanacak", "bildiri", "hakem" gibi ifadeler o günkü planı yansıtıyor; kapanış özeti README'nin 7. bölümünde. Literatür ve patent dayanağı `literature/expansion_2026-11-21.md` §2.4–2.6.
 
 ## B1. Komut tabanlı yüz kuralları ile yalnız motor sinyalli kestirici (2026-11-21)
@@ -238,7 +240,7 @@ Betikler `gaps_compare.m` (5 paralel süreç, ~5 dk), `gaps_merge.m` → `gaps_l
 2. **357,5°'ye yukarıdan yaklaşma (iki ortamda 3'er koşu):** 360° kararlı denge; kol boşlukta 360°'ye sarkıyor, dişliye dayanmadığı için ne olay ne d^ bir şey gösteriyor (e +2,5°). Yoklama bandını 360°'ye ±1° genişletmek ızgarada etkisiz (357,5° bandın dışında); net torka göre geniş yoklama sürtünmeli durumu bozuyor (yukarıda).
 - Ortak nokta: ikisi de net torkun sürtünmeye göre küçük olduğu, kolun dişliyi yüklemediği ya da yüklediğinin motor tarafından ayırt edilemediği durumlar. Yalnız motor sinyaliyle çalışan bir kestiricinin gözlenebilirlik sınırı.
 
-**PIL (kart).** Arama kuralı `firmware/src/control.cpp`'ye taşındı (`kontrol::AyarEk`, `notes/esp32.md`). `gaps/pil_gaps.m`, 16 koşu (175/185° 0,02 yük sürtünmesiz ve sürtünmeli, 347,5° 0,06 sürtünmeli, B1 temel 179,25/179,5/180,75° iki ortamda):
+**PIL (kart).** Arama kuralı `firmware/src/control.cpp`'ye taşındı (`kontrol::AyarEk`, `notes/esp32.tr.md`). `gaps/pil_gaps.m`, 16 koşu (175/185° 0,02 yük sürtünmesiz ve sürtünmeli, 347,5° 0,06 sürtünmeli, B1 temel 179,25/179,5/180,75° iki ortamda):
 
 - H7 PIL 14/16, MATLAB 14/16 (kaybedilen ikisi 347,5°: kartta da sınır).
 - 175/185° sürtünmesiz: kartta da çevrim yok (App 0,17–0,18°, e ±0,08°).
