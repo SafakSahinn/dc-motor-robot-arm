@@ -15,7 +15,7 @@ function yuz_kestirici
 % başlangıç yüzü. Enkoder ideal / 0,017° (0,27°/16) / 0,27° / AS5600 motor milinde (12 bit x N = 30,
 % kol tarafında 0,0029°; zamanlama ve gürültü yuz_kestirici_as5600.m'de); sürtünmeli (Fc 0,04 Fs 0,06) ve sürtünmesiz.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = p0.T;  p0.dec = 10;

@@ -7,7 +7,7 @@ function pil_b1_yol
 %   d: hedefi 1,5° aşar, geri döner (2°/s), durur. Hedef kaydırma SON yaklaşma yönüne göre.
 %   Çalıştırma (bu klasörden): matlab -batch "pil_b1_yol"   Çıktı: pil_b1_yol_log.txt, pil_b1_yol.mat
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'), fullfile(kok, '6_esp32'));
+addpath(kok, fullfile(kok, '6_esp32'));
 cd(fileparts(mfilename('fullpath')));
 diary off; if isfile("pil_b1_yol_log.txt"), delete("pil_b1_yol_log.txt"); end
 diary("pil_b1_yol_log.txt");

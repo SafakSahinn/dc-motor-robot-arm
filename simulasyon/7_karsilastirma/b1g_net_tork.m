@@ -20,7 +20,7 @@ function b1g_net_tork
 % yokBolge = 'tork' kipinde kullanılır, burada kullanılmıyor ama mgl = 0'da varsayılanı 0 olduğundan
 % belirsizlik bırakmamak için sabitlendi. Paralel: B1G_PARCA / B1G_NPAR. Özet: b1g_ozet.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 mglD = p0.mgl;                                       % nominal (dik kol) mgl

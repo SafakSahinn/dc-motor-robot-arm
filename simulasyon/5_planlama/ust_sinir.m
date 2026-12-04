@@ -10,7 +10,7 @@ function ust_sinir
 % ortalama sapma e, son 1 s en büyük |e|, son temas yüzü, yüz seçiminin değişim sayısı
 % (tüm süre / son 6 s = "avlanma"), sınıf (rejim_sinifla), 180° hedefinin zaman serisi.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = 6;

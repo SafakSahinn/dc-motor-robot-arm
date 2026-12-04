@@ -8,7 +8,7 @@ function b1m_model_disi
 % eski (delta) ölçütü de h7d olarak kaydedilir. Paralel: B1M_PARCA / B1M_NPAR. Özet: b1m_ozet.
 % B1M_EK=1: ek koşul listesi (önek b1mE; özet için B1M_ONEK=b1mE). Başarısızlık türü: b1m_tur.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;

@@ -3,9 +3,9 @@ function sunum_animasyon(cikis)
 %   sonuc_42senaryo.png : sunum_demo'nun 6 grafikli şekli
 %   yuz_kestirici.gif   : kol 180°'de, iki yöntem yan yana (sapma 10x büyütülmüş) + zaman ekseni
 %   bosluk_salinimi.gif : 3B fiziksel modelde boşluk salınımı (rapor/img/mb_animasyon.mp4'ten)
-% cikis varsayılan: <repo>/sunum/img. kol_benzetim.m'ye dokunmaz.
+% cikis varsayılan: <repo>/assets. kol_benzetim.m'ye dokunmaz.
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-if nargin < 1, cikis = fullfile(kok, 'sunum', 'img'); end
+if nargin < 1, cikis = fullfile(kok, 'assets'); end
 if ~exist(cikis, 'dir'), mkdir(cikis); end
 
 S = sunum_demo;
@@ -55,7 +55,7 @@ imwrite(A, cm, dosya, 'gif', 'WriteMode', 'append', 'DelayTime', 2);   % sonda b
 close(f);
 
 % --- 3B fiziksel modelde boşluk salınımı (videodan gif) ---
-v = VideoReader(fullfile(kok, 'rapor', 'img', 'mb_animasyon.mp4'));
+v = VideoReader(fullfile(kok, 'assets', 'mb_animasyon.mp4'));
 dosya = fullfile(cikis, 'bosluk_salinimi.gif');  k = 0;
 while hasFrame(v)
     fr = readFrame(v);  k = k + 1;

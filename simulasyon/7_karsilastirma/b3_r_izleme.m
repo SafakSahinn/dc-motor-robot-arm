@@ -16,7 +16,7 @@ function b3_r_izleme
 %   '180' : ölçüm 180°'de (dik yukarı; 0° yerine), A 0,5, 3 tesis, mutlak/fark x 3 tohum
 % Paralel: B3_PARCA / B3_NPAR. Özet: b3_ozet (B3_SEN).
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;

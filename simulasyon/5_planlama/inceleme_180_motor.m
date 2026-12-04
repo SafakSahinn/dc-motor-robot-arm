@@ -3,7 +3,7 @@ function inceleme_180_motor
 % (p.Pkaynak = 'motor'): kontrolcü kol sensörünü görmez. Karşılaştırma için kol tarafı
 % sonuçları inceleme_180_log.txt'de. Ek sütun: kolun son 1 s'deki ortalama kalıcı hatası [°].
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p = secenek_duzenek('D');  wa = sqrt(p.Ks/p.JL);
 p.kontrol = 'PPI';  p.KV = wa*(p.JM+p.JL);  p.KI = 0.05*wa*p.KV;
 p.Pkaynak = 'motor';

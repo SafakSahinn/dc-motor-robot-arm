@@ -9,7 +9,7 @@ function hiz_gozlemci
 % 20 / 30 / 50 / 80 Hz, her biri ideal hızla ve w^ ile (gozW yüz kestiriciyi de değiştirir:
 % yokTmin = 3/gozW, d^ bandı; ideal hızlı satır bu etkiyi hız kaynağından ayırır).
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = p0.T;  p0.dec = 10;

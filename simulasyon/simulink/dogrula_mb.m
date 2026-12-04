@@ -7,7 +7,7 @@ function dogrula_mb(kur)
 % kur = true (varsayılan): mb_kol_model.slx'i mb_model_kur ile yeniden kurar.
 if nargin < 1, kur = true; end
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 mb = 'mb_kol_model';  sm = 'sm_kol_model';  gecis = 1e-6;
 if kur, mb_model_kur(mb); end
 L = load(fullfile(kok, 'referans.mat'));  R = L.R;

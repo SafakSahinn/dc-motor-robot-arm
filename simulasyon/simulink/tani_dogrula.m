@@ -12,7 +12,7 @@ function tani_dogrula(takimlar)
 %   2) sınırın üstünde, 90°: salınım genliği ve frekansı (r_gs 1.45, 1.60; başlangıç sapması 1°)
 % takimlar: hücre dizisi, varsayılan {'gercek', 'tanili_FsFc', 'tanili_Fs06'}
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 if nargin < 1, takimlar = {'gercek', 'tanili_FsFc', 'tanili_Fs06'}; end
 ac = [30 60 90];  bas = [0.2 1 5];

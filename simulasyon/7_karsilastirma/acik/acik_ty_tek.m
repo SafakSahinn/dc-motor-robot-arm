@@ -3,7 +3,7 @@ function acik_ty_tek
 %   Kaydırmasız ve kaydırmalı; ayrıca kaydırma ELLE (yükü bilerek) hedefe verilmiş "kâhin" koşusu:
 %   net torku tyMin'e çıkaracak kaydırma doğru verilse çevrim kalkar mı?
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(kok, fullfile(kok, '4a_ghaffari'), fullfile(kok, '7_karsilastirma', 'b2'));
+addpath(kok, fullfile(kok, '7_karsilastirma', 'b2'));
 cd(fileparts(mfilename('fullpath')));
 diary off; if isfile("acik_ty_tek_log.txt"), delete("acik_ty_tek_log.txt"); end
 diary("acik_ty_tek_log.txt");

@@ -12,7 +12,7 @@ function b1_literatur_taban
 % Paralel: B1L_PARCA = 1..B1L_NPAR ortam değişkeniyle yöntem listesi bölünür (her parça b1l_sonuc_<k>.mat);
 % boşsa hepsi tek süreçte. Özet: b1l_ozet.m.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;

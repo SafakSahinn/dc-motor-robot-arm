@@ -13,7 +13,7 @@ function kayan_surtunme
 % Taban koşul akim_gurultu.m "INA228 taban" ile aynı (1 kHz, AS5600 motor milinde, gM 0,4 ms, nM,
 % ayarlı olay+yoklama, gözlemci torku INA228'den: pencere 0,54 ms, gecikme 0,1 ms, akım 500 Hz).
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = p0.T;  p0.dec = 10;

@@ -7,7 +7,7 @@ function olu_bant_180
 % Açılar 0 / 90 / 180°, r_gs 0,10:0,05:0,70, üç başlangıç sapması (0,2 / 1 / 5°), en kötü sınıf.
 % Ölçülen ayrıca: son 1 s ortalama |sapma| (ölü bandın bedeli: kalıcı hata) ve 5°'den yerleşme.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 rg = 0.10:0.05:0.70;  ac = [0 90 180];

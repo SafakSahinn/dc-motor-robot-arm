@@ -3,7 +3,7 @@ function dogrula_3()
 % 1 kHz kontrol, AS5600 nicemleme (12 bit) + 1 örnek gecikme, 11 darbe/tur enkoder, 50 Hz hız
 % filtresi, Stribeck sürtünmesi, %3 sürücü ölü bandı. Hücreler referans.mat ile aynı.
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 L = load(fullfile(kok, 'referans.mat'));  R = L.R;
 mdl = 'kol_model';  load_system(fullfile(kok, [mdl '.slx']));
 fid = fopen(fullfile(kok, 'dogrula_3_log.txt'), 'w');

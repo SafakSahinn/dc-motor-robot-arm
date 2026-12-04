@@ -8,7 +8,7 @@ function pil_acik
 %     kontrol: 179,25 / 179,5 / 180,75° temel (B1; kaydırma devreye girmemeli)
 %   Çalıştırma (bu klasörden): matlab -batch "pil_acik"   Çıktı: pil_acik_log.txt, pil_acik.mat
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(kok, fullfile(kok, '4a_ghaffari'), fullfile(kok, '6_esp32'));
+addpath(kok, fullfile(kok, '6_esp32'));
 cd(fileparts(mfilename('fullpath')));
 diary off; if isfile("pil_acik_log.txt"), delete("pil_acik_log.txt"); end
 diary("pil_acik_log.txt");

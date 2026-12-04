@@ -8,7 +8,7 @@ function pil_b1
 %   c ve d (zamanla değişen referans) firmware'de her adımda referans alanı olmadığı için burada yok.
 %   Çalıştırma (bu klasörden): matlab -batch "pil_b1"   Çıktı: pil_b1_log.txt, pil_b1.mat (gitignore)
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'), fullfile(kok, '6_esp32'));
+addpath(kok, fullfile(kok, '6_esp32'));
 cd(fileparts(mfilename('fullpath')));
 diary off; if isfile("pil_b1_log.txt"), delete("pil_b1_log.txt"); end
 diary("pil_b1_log.txt");

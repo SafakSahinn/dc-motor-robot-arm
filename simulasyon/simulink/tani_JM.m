@@ -41,7 +41,7 @@ fclose(fid);
 end
 
 function R = benzet(kok)
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 L = load(fullfile(kok, 'referans.mat'));  p0 = L.R.p;
 mdl = 'sm_motor_model';

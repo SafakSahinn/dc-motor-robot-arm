@@ -17,7 +17,7 @@
 
 ## 2. Sistem mimarisi (donanım ve sinyaller)
 
-![Donanım ve sinyal blok şeması](../docs/img/mimari_donanim.svg)
+![Donanım ve sinyal blok şeması](../assets/mimari_donanim.svg)
 
 **Bileşenler ve gerekçeleri**
 
@@ -69,7 +69,7 @@
 
 ## 4. Yazılım mimarisi
 
-![Yazılım ve veri akışı şeması](../docs/img/mimari_yazilim.svg)
+![Yazılım ve veri akışı şeması](../assets/mimari_yazilim.svg)
 
 ### 4.1 Firmware (ESP32)
 

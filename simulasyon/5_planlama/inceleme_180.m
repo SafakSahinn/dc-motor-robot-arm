@@ -2,7 +2,7 @@ function inceleme_180
 % INCELEME_180  0° ve 180° civarında (yerçekimi ön yükü yok ya da çok küçük) kazanç taraması:
 % hangi r_gs'de salınım yok? tablo_ilk'te 180°'de taban kazançta (0,24) düzensiz salınım çıktı.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p = secenek_duzenek('D');  wa = sqrt(p.Ks/p.JL);
 p.kontrol = 'PPI';  p.KV = wa*(p.JM+p.JL);  p.KI = 0.05*wa*p.KV;
 rg = 0.10:0.05:0.70;  ac = [0 5 170 175 180];

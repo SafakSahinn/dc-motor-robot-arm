@@ -9,7 +9,7 @@ function tarama_hiz(hz)
 % Sınır: herhangi bir başlangıç sapmasında sınıf >= 3 ve A > 0.5° (README 5b).
 % Çıktı: tarama_hiz.mat, tarama_hiz_log.txt.
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 if nargin < 1, hz = {'fark', 'periyot', 'gozlemci'}; end
 ac = [30 60 90];  rgs = 0.90:0.05:1.45;  bas = [0.2 1 5];

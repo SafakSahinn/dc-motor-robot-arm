@@ -20,7 +20,7 @@ function b2_harita(isler)
 % isler: çalıştırılacak iş numaraları (1..42 = ortam (6) x senaryo (7)); boşsa ortam B2_ISLER.
 % Çıktı: b2_parca_<iş>.mat (birleştirme: b2_birlestir.m).
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 if nargin < 1 || isempty(isler), isler = str2num(getenv('B2_ISLER')); end %#ok<ST2NM>
 

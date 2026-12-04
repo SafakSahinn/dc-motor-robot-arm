@@ -3,7 +3,7 @@ function dogrula_b2_dt
 % dt, dt/2, dt/4 ile; her ikisinin genliği, frekansı ve son konumu. Hücre: muP 0, taup 0,06, 200°
 % (yumuşak yay bölgesi) ve kontrol için 135°. Çıktı: dogrula_b2_log.txt'ye eklenir.
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 ops = struct('A_min',0.05,'A_max',30,'T_at',0.3);
 L = load(fullfile(kok, 'referans.mat'));  p0 = L.R.p;

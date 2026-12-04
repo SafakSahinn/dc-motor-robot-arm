@@ -21,7 +21,7 @@ function b1_kural_karsilastirma
 %   d yön değiştirme: referans hedefi 1,5° aşar, geri döner (2°/s), durur
 % 180°'ye yakın isteklerde hedef kaydırma kuralı SON yaklaşma yönüne göre (179,5 / 180,5).
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;

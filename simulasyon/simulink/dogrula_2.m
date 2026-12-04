@@ -2,7 +2,7 @@ function dogrula_2()
 % DOGRULA_2  Simulink modelini (kol_model.slx) referans.mat'taki 5 hücrede kol_benzetim ile karşılaştırır.
 % Ölçüt: aynı rejim sınıfı, A ve f farkı %1 altında; ayrıca theta(t) en büyük farkı (ilk 1 s ve tümü).
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 if ~isfile(fullfile(kok, 'kol_model.slx')), kol_model_kur('kol_model'); end
 L = load(fullfile(kok, 'referans.mat'));  R = L.R;
 mdl = 'kol_model';  load_system(fullfile(kok, [mdl '.slx']));

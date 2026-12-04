@@ -6,7 +6,7 @@ function olcum_4b()
 % Not: modelin akımı kol tarafına indirgenmiş eşdeğer motorun akımı (sim_param); ölçek gerçek motordan
 % ~1.6 kat farklı, gürültü/basamak oranı için önemsiz.
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 L = load(fullfile(kok, 'referans.mat'));  p0 = L.R.p;
 mdl = 'sm_motor_model';

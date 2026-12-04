@@ -9,7 +9,7 @@ function acik_karsilastir(v)
 %   Bedel: yoklama sayısı, B13 (yoklamada kol hareketi), son 1 s RMS u.
 %   v: varyant numarası (boşsa ortam ACIK_VARYANT). Çıktı acik_v<v>.mat; özet acik_birlestir.m.
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(kok, fullfile(kok, '4a_ghaffari'), fullfile(kok, '7_karsilastirma', 'b2'));
+addpath(kok, fullfile(kok, '7_karsilastirma', 'b2'));
 cd(fileparts(mfilename('fullpath')));
 if nargin < 1 || isempty(v), v = str2double(getenv('ACIK_VARYANT')); end
 [p0, G] = b2_kurulum();

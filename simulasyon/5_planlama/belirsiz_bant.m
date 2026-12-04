@@ -6,7 +6,7 @@ function belirsiz_bant
 % son 1 s motor torku u. Ayrıca devrilme anında motor tarafında iz var mı diye
 % devrilen bir koşunun zaman serisi belirsiz_bant.mat'a yazılır.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Fc = 0.04;  p0.Fs = 0.06;  p0.Tan = 6;

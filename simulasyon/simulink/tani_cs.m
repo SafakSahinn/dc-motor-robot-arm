@@ -118,7 +118,7 @@ if numel(g) < 3, f = 10; else, f = (numel(g) - 1)/(2*(t(g(end)) - t(g(1)))); end
 end
 
 function R = benzet(kok, V, mot)
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 L = load(fullfile(kok, 'referans.mat'));  p0 = L.R.p;
 mdl = 'sm_motor_model';

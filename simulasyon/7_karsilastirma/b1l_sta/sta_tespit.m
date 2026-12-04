@@ -11,7 +11,7 @@ function sta_tespit
 % Not: makalede k1 = 2,028 k2 diye okunan ifade birim gereği k1 = 2,028 sqrt(k2) (metin çıkarımında kök kaybı).
 cd(fileparts(mfilename('fullpath')));
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 diary off;  if isfile('sta_tespit_log.txt'), delete('sta_tespit_log.txt'); end
 diary('sta_tespit_log.txt');
 fprintf('=== sta_tespit %s\n', datestr(now, 'yyyy-mm-dd HH:MM'));

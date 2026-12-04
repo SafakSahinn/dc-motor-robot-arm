@@ -7,7 +7,7 @@ function b1d_dayaniklilik
 % (momentum L100 e0,06 w^), lenze 0,03 (B1 sürtünmeli en iyi patent), edilgen (sign u).
 % Senaryolar/ölçütler b1_kural_karsilastirma ile aynı. Paralel: B1D_PARCA / B1D_NPAR.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;

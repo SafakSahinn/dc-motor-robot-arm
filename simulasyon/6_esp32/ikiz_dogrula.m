@@ -16,7 +16,7 @@ function ikiz_dogrula
 %   Çalıştırma (bu klasörden):  matlab -batch "ikiz_dogrula"   (IKIZ_N=k: her sürtünmede ilk k senaryo)
 %   Çıktı: ikiz_dogrula_log.txt / .mat (gürültülüde ikiz_gurultu_log.txt / .mat)
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 gur = str2double(getenv("IKIZ_GURULTU"));  gur = ~isnan(gur) && gur ~= 0;
 if gur, ad = "ikiz_gurultu"; else, ad = "ikiz_dogrula"; end
 diary off; if isfile(ad + "_log.txt"), delete(ad + "_log.txt"); end

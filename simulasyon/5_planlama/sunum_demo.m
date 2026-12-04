@@ -10,7 +10,7 @@ function S = sunum_demo
 % Kol açısı yalnız hakem (gerçek yüz = ikizin boşluk içi konumu); kontrolcü kolu görmez.
 % Sonuçlar kayıt etmez; kol_benzetim.m'ye dokunmaz.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = p0.T;  p0.dec = 10;

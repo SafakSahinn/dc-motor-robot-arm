@@ -20,7 +20,7 @@ diary off; if isfile(ad + "_log.txt"), delete(ad + "_log.txt"); end
 diary(ad + "_log.txt");
 fprintf("=== ktl_esdeger %s, hız kaynağı: %s ===\n", string(datetime("now")), vKaynak);
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 
 % --- senaryolar (akim_gurultu.m ile aynı kurulum, "INA228 taban" satırı) ---
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);

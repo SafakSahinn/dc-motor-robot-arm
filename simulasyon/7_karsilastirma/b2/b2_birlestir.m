@@ -7,7 +7,7 @@ function b2_birlestir
 %   3. Tutma torku (temel, son 1 s RMS u) taup'a göre.
 cd(fileparts(mfilename('fullpath')));
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 [p0, G] = b2_kurulum();
 nO = size(G.ortam,1);  nS = numel(G.sen);
 D = cell(nO, nS);

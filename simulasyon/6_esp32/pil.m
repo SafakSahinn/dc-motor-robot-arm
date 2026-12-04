@@ -13,7 +13,7 @@ function pil
 %   Çalıştırma (bu klasörden):  matlab -batch "pil"     (ortam değişkeni PIL_N=k: her sürtünmede ilk k senaryo)
 %   Çıktı: pil_log.txt, pil.mat
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 diary off; if isfile("pil_log.txt"), delete("pil_log.txt"); end
 diary("pil_log.txt");
 fprintf("=== pil %s, hız kaynağı: gözlemci w^ ===\n", string(datetime("now")));

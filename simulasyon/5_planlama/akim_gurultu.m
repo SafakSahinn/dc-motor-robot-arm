@@ -10,7 +10,7 @@ function akim_gurultu
 % kazanç hatası ≤ ±%0,05. Gürültü veri sayfasında yalnız grafikte: TARANIYOR, doğrulanmadı.
 % k_t kol tarafında K_m = 12 V / 333 rpm = 0,344 N m/A (sim_param'daki eşdeğer motor).
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = p0.T;  p0.dec = 10;

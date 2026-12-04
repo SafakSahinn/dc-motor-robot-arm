@@ -12,7 +12,7 @@ function mod1_kestirici(kume)
 %   akışları birlikte); mod 1'deki 2-4 senaryoluk fark moddan mı tohumdan mı? Ayrıca mod 2'nin kartta
 %   uygulanabilir biçimi: zıt EMK kompanzasyonu gözlemcinin w^'siyle (p.elkV). Log mod1_kestirici_kose_log.txt.
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = p0.T;  p0.dec = 10;

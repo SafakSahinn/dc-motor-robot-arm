@@ -9,7 +9,7 @@ function tarama_cs(csl, duzey)
 % 'ilk' tanımıyla aynı sonuç). Bir r_gs'de de ilk salınan başlangıç sapmasında durulur.
 % Çıktı: tarama_cs_<duzey>.mat, tarama_cs_log.txt.
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 if nargin < 1 || isempty(csl), csl = [0 0.01 0.02 0.04]; end
 if nargin < 2, duzey = 'gercekci'; end

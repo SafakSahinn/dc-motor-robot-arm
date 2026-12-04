@@ -8,7 +8,7 @@ function R = referans_uret()
 %   4,5) 90°, r_gs 0.95, tork sınırsız, 0.2° ve 5° -> iki kararlılık adayı
 % Çıktı: referans.mat (t, th, delta, tau_s, u ve rejim_sinifla sonucu, her hücre için).
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 
 hucre = struct('ac',   {90,   60,   30,   90,   90}, ...
                'rgs',  {1.20, 0.50, 0.80, 0.95, 0.95}, ...

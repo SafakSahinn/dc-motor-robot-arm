@@ -11,7 +11,7 @@ function duyarlilik
 % Ölçüt: H7 (son 1 s |e| <= 0,5° kaydırılmış hedefe, en büyük <= 1°, son yüz doğru = B12) ve B13
 % (yoklama + 0,3 s kol hareketi <= 0,5°, darbesiz senaryolar).
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;
 p0.Pkaynak = 'motor';  p0.Tan = p0.T;  p0.dec = 10;

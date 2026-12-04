@@ -5,8 +5,8 @@ function mb_kareler(hucre, cikis)
 % hucre: referans.mat hücre numarası (varsayılan 5: 90°, 5° başlangıç, kalıcı çevrim)
 if nargin < 1, hucre = 5; end
 kok = fileparts(mfilename('fullpath'));
-if nargin < 2, cikis = fullfile(fileparts(fileparts(kok)), 'rapor', 'img'); end
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+if nargin < 2, cikis = fullfile(fileparts(fileparts(kok)), 'assets'); end
+addpath(fileparts(kok));
 L = load(fullfile(kok, 'referans.mat'));  R = L.R;  h = R.hucre(hucre);
 q = R.p;  q.adim = h.bas;
 if ~isempty(h.Tmax), q.Tmax = h.Tmax; end

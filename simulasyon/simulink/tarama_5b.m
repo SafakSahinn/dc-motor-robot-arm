@@ -9,7 +9,7 @@ function tarama_5b(duzeyler)
 % Çıktı: tarama_5b_<duzey>.mat (her varyanttan sonra yazılır), tarama_5b_log.txt.
 if nargin < 1, duzeyler = {'ideal', 'gercekci'}; end
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 ac = [30 60 90];  rgs = 0.70:0.05:1.40;  bas = [0.2 1 5];
 ops = struct('A_min',0.05,'A_max',30,'T_at',0.3);

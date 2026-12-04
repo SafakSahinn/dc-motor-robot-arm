@@ -8,7 +8,7 @@ function deney_4a()
 %   chirp     90°, r_gs 0.8 kapalı çevrim, tork komutuna 0.03 N m log chirp 1 -> 40 Hz, 10 s
 %   ref_bas   90°, r_gs 0.8 kapalı çevrim, referansa 2° basamak
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 L = load(fullfile(kok, 'referans.mat'));  p0 = L.R.p;
 mdl = 'sm_motor_model';

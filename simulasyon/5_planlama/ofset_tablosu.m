@@ -6,7 +6,7 @@ function ofset_tablosu
 % 180°'de (ve 0°'de) sin = 0: hangi yüze yaslanacağı belli değil (s belirsiz).
 % Duyarlılık: tabloyu yanlış tanılanmış r ve Ks ile kurunca kalıcı hata ne olur?
 kok = fileparts(fileparts(mfilename('fullpath')));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 p0 = secenek_duzenek('D');  wa = sqrt(p0.Ks/p0.JL);
 p0.kontrol = 'PPI';  p0.KV = wa*(p0.JM+p0.JL);  p0.KI = 0.05*wa*p0.KV;  p0.adim = 1;
 p0.Pkaynak = 'motor';

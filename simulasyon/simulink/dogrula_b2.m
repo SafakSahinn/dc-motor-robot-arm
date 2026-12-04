@@ -7,7 +7,7 @@ function dogrula_b2
 % Ölçüt (dogrula_elk gibi): rejim sınıfı aynı; salınan hücrelerde genlik ve frekans farkı %1'in altında.
 % Ayrıca max |dth| ve son konum farkı. Çıktı: dogrula_b2_log.txt
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 warning('off', 'all');
 ops = struct('A_min',0.05,'A_max',30,'T_at',0.3);
 L = load(fullfile(kok, 'referans.mat'));  p0 = L.R.p;

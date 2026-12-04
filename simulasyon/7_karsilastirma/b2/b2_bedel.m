@@ -14,7 +14,7 @@ function b2_bedel
 %   App [°] (son 3 s tepeden tepeye), H7.
 % Çıktı: b2_bedel.mat, b2_bedel_log.txt
 kok = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(kok, fullfile(kok, '4a_ghaffari'));
+addpath(kok);
 cd(fileparts(mfilename('fullpath')));
 [p0, G] = b2_kurulum();
 p0 = rmfield(p0, 'akimW');  p0.motorElk = 3;  p0.kayitEk = true;  p0.dec = 10;

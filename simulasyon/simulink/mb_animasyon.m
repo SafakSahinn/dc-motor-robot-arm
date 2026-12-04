@@ -11,9 +11,9 @@ function mb_animasyon(hucre, cikis, kapat)
 % Çıktılar (cikis, varsayılan rapor/img): mb_animasyon.mp4, mb_me_kareler.png
 if nargin < 1 || isempty(hucre), hucre = 5; end
 kok = fileparts(mfilename('fullpath'));
-if nargin < 2 || isempty(cikis), cikis = fullfile(fileparts(fileparts(kok)), 'rapor', 'img'); end
+if nargin < 2 || isempty(cikis), cikis = fullfile(fileparts(fileparts(kok)), 'assets'); end
 if nargin < 3, kapat = false; end
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 L = load(fullfile(kok, 'referans.mat'));  R = L.R;  h = R.hucre(hucre);
 q = R.p;  q.adim = h.bas;
 if ~isempty(h.Tmax), q.Tmax = h.Tmax; end

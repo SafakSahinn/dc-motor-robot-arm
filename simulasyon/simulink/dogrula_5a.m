@@ -4,7 +4,7 @@ function dogrula_5a(gecis)
 % gecis: Hard Stop geçiş bölgesi [rad] (varsayılan 1e-6; r = 2.6e-2 rad).
 if nargin < 1, gecis = 1e-6; end
 kok = fileparts(mfilename('fullpath'));
-addpath(fileparts(kok), fullfile(fileparts(kok), '4a_ghaffari'));
+addpath(fileparts(kok));
 mdl = 'sm_kol_model';
 sm_model_kur(mdl);
 L = load(fullfile(kok, 'referans.mat'));  R = L.R;
