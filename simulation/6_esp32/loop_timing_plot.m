@@ -5,10 +5,10 @@ r = S.sonuc(2);
 mavi = [0.231 0.435 0.714]; gri = [0.3 0.3 0.3];
 f = figure("Visible", "off", "Color", "w", "Position", [100 100 900 640]);
 veri = {r.per - 1000, r.gec};
-baslik = {sprintf("Periyot sapması (1000 µs'den), N = %d, en büyük |sapma| %.3f µs", ...
+baslik = {sprintf("Period deviation (from 1000 µs), N = %d, largest |deviation| %.3f µs", ...
                   numel(r.per), max(abs(r.per - 1000))), ...
-          sprintf("Kesme → görev uyanma gecikmesi, en uzun %.2f µs", max(r.gec))};
-xet = {"sapma (µs)", "gecikme (µs)"};
+          sprintf("Interrupt → task wake-up latency, longest %.2f µs", max(r.gec))};
+xet = {"deviation (µs)", "latency (µs)"};
 for i = 1:2
     ax = subplot(2, 1, i);
     x = veri{i};
@@ -24,9 +24,9 @@ for i = 1:2
     ax.GridColor = [0.88 0.88 0.88]; ax.GridAlpha = 1;
     ax.XColor = [0.35 0.35 0.35]; ax.YColor = [0.35 0.35 0.35];
     title(ax, baslik{i}, "FontWeight", "normal");
-    xlabel(ax, xet{i}); ylabel(ax, "tur sayısı (log)");
+    xlabel(ax, xet{i}); ylabel(ax, "iterations (log)");
 end
-sgtitle(f, "ESP32 1 kHz kontrol görevi, koşul B (seri trafik altında, sahte adım ~20 µs)", ...
+sgtitle(f, "ESP32 1 kHz control task, condition B (under serial traffic, dummy step ~20 µs)", ...
         "FontSize", 11);
 exportgraphics(f, "loop_timing.png", "Resolution", 130);
 close(f);

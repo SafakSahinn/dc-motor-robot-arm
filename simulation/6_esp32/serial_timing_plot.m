@@ -25,9 +25,9 @@ for i = 1:numel(sec)
     ax.Box = "off"; ax.TickDir = "out"; ax.YGrid = "on";
     ax.GridColor = [0.88 0.88 0.88]; ax.GridAlpha = 1;
     ax.XColor = [0.35 0.35 0.35]; ax.YColor = [0.35 0.35 0.35];
-    title(ax, sprintf("Gidiş-dönüş süresi, %d baud (32 B paket, N = %d, en uzun %.2f ms)", ...
+    title(ax, sprintf("Round-trip time, %d baud (32 B packet, N = %d, longest %.2f ms)", ...
           r.baud, numel(x), max(x)), "FontWeight", "normal");
-    xlabel(ax, "RTT (ms)"); ylabel(ax, "paket sayısı");
+    xlabel(ax, "RTT (ms)"); ylabel(ax, "packets");
 end
 exportgraphics(f, "serial_timing.png", "Resolution", 130);
 close(f);
