@@ -3,7 +3,7 @@ function b3_figure
 % Tesis: motor sürtünmeli, FcL 0,004, A 0,5. Renkler: dataviz varsayılan kategorik paleti (sabit sıra).
 cd(fileparts(mfilename('fullpath')));
 s = load('b3_main_results.mat');  R = s.R;
-kip = {'sabit','mutlak','fark','kahin'};  ad = {'sabit r_N','mutlak','fark','kâhin'};
+kip = {'sabit','mutlak','fark','kahin'};  ad = {'fixed r_N','absolute','difference','oracle'};
 C = [42 120 214; 235 104 52; 27 175 122; 237 161 0]/255;  ink = [11 11 11]/255;  ink2 = [82 81 78]/255;
 sec = @(r) r.A == 0.5 && r.sur == 1 && abs(r.FcL - 0.004) < 1e-9;
 Rs = R(arrayfun(sec, R));
@@ -15,8 +15,8 @@ for k = 2:3
     stairs([0; r.tO(:); 80], [1.5; r.rN(:); r.rN(end)], '-', 'Color', C(k,:), 'LineWidth', 2);
     plot(r.tO, r.rH, 'o', 'MarkerSize', 7, 'MarkerFaceColor', C(k,:), 'MarkerEdgeColor', [1 1 1]*0.99, 'LineWidth', 1.5);
 end
-xlabel('t [s]');  ylabel('r [°]');  title('(a) gerçek r(t), ölçüm (nokta), r_N (basamak); tohum 1', 'FontWeight', 'normal');
-legend({'gerçek r', 'mutlak r_N', 'mutlak ölçüm', 'fark r_N', 'fark ölçüm'}, 'Location', 'northwest', 'Box', 'off');
+xlabel('t [s]');  ylabel('r [°]');  title('(a) true r(t), measurement (dot), r_N (step); seed 1', 'FontWeight', 'normal');
+legend({'true r', 'absolute r_N', 'absolute meas.', 'difference r_N', 'difference meas.'}, 'Location', 'northwest', 'Box', 'off');
 stil(ax, ink2);
 ax = subplot(1,2,2);  hold on;  box off;
 for k = 1:4
@@ -25,9 +25,9 @@ for k = 1:4
     plot(1:numel(m), m, '-o', 'Color', C(k,:), 'LineWidth', 2, 'MarkerSize', 8, 'MarkerFaceColor', C(k,:), 'MarkerEdgeColor', [1 1 1]*0.99);
     text(numel(m) + 0.1, m(end), ad{k}, 'Color', ink, 'FontSize', 9, 'VerticalAlignment', 'middle');
 end
-yline(0.5, ':', 'H7 sınırı 0,5°', 'Color', ink2, 'LabelHorizontalAlignment', 'center');
-xlim([0.8 5.9]);  xlabel('çevrim (16 s; aşınma 2.''den itibaren)');  ylabel('|e| tutma ort. [°]');
-title('(b) 45°/120° tutma hatası, 3 tohum', 'FontWeight', 'normal');
+yline(0.5, ':', 'H7 limit 0.5°', 'Color', ink2, 'LabelHorizontalAlignment', 'center');
+xlim([0.8 5.9]);  xlabel('cycle (16 s; wear from the 2nd on)');  ylabel('mean hold |e| [°]');
+title('(b) 45°/120° hold error, 3 seeds', 'FontWeight', 'normal');
 legend(ad, 'Location', 'northwest', 'Box', 'off');  ylim([0 0.65]);  stil(ax, ink2);
 exportgraphics(f, 'b3_r_tracking.png', 'Resolution', 150);
 end
