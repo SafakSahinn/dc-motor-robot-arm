@@ -1,5 +1,7 @@
 # Donanım ve yazılım planı (taslak)
 
+[English](architecture.en.md) · **Türkçe**
+
 Çalışma notunun 2. aşaması. Framing'den türetilmiştir (`framing.md`). Her bileşenin hangi araştırma ihtiyacından doğduğu "Neden" sütunlarında yazılıdır. Parça seçimlerinin ayrıntısı `../donanim/tasarim_kararlari.md` belgesinde; model, adet ve fiyatlar 3. aşamada (malzeme listeleri).
 
 ## 1. Framing'in donanımdan istedikleri
