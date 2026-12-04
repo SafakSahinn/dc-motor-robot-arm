@@ -14,7 +14,7 @@ When a single-joint arm points straight up (≈ 180°), gravity stops pressing t
 |---|---|
 | **Tools** | MATLAB R2026b, Simulink, Simscape (Multibody, Electrical), ESP32 (C++, PlatformIO) |
 | **Try it** | one command: `presentation_demo` (see [Run it yourself](#8-run-it-yourself)) |
-| **Language note** | File and folder names are in English; code comments, printed output and the working notes in `notes/` are in Turkish |
+| **Language note** | File and folder names and the working notes in `notes/` are in English (Turkish versions alongside as `*.tr.md`); code comments and printed output are in Turkish |
 
 ## Contents
 
@@ -110,7 +110,7 @@ Success criterion (H7) used throughout: mean error over the last second ≤ 0.5�
 
 ## 5. Extended evaluation
 
-In the final round the method was compared with earlier solutions and pushed to its limits on purpose. Details and all numbers: [`notes/simulation_B1_B3.md`](notes/simulation_B1_B3.md) (Turkish). Scripts and logs: [`simulation/7_comparison/`](simulation/7_comparison/).
+In the final round the method was compared with earlier solutions and pushed to its limits on purpose. Details and all numbers: [`notes/simulation_B1_B3.md`](notes/simulation_B1_B3.md). Scripts and logs: [`simulation/7_comparison/`](simulation/7_comparison/).
 
 | Study | Question | Outcome |
 |---|---|---|
@@ -283,7 +283,7 @@ dc-motor-robot-arm/
 │   ├── readme_figures/        # scripts for the remaining README figures
 │   └── simulink/              # Simulink / Simscape / Multibody models and cross-checks
 ├── firmware/                  # ESP32 C++ code (controller, observer, face estimator, protocol)
-├── notes/                     # working notes (Turkish): framing, architecture, ESP32, test protocol, B1–B3
+├── notes/                     # working notes (English + Turkish *.tr.md): framing, architecture, ESP32, test protocol, B1–B3
 ├── literature/                # search queries, search summaries, reading notes, patent search
 └── matlab/, latex/, figures/  # base model (appendix)
 ```

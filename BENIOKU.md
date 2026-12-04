@@ -267,7 +267,7 @@ ve [Sonuçlar](#4-sonuçlar) bölümündeki gibi 6 grafikli bir şekil açılır
 
 ## 9. Dosya yapısı
 
-Dosya ve klasör adları İngilizce; kod yorumları, konsol çıktıları ve `notes/` içindeki çalışma notları Türkçe.
+Dosya ve klasör adları İngilizce; kod yorumları ve konsol çıktıları Türkçe. `notes/` içindeki çalışma notlarının her biri iki dilli: İngilizcesi `<ad>.md`, Türkçesi `<ad>.tr.md`.
 
 ```
 dc-motor-robot-arm/
@@ -284,7 +284,7 @@ dc-motor-robot-arm/
 │   ├── readme_figures/        # kalan README şekillerinin betikleri
 │   └── simulink/              # Simulink / Simscape / Multibody modelleri ve karşılaştırmalar
 ├── firmware/                  # ESP32 C++ kodu (kontrolcü, gözlemci, yüz kestirici, protokol)
-├── notes/                     # çalışma notları: çerçeve, mimari, ESP32, deney protokolü, B1–B3
+├── notes/                     # çalışma notları (İngilizce + Türkçe *.tr.md): çerçeve, mimari, ESP32, deney protokolü, B1–B3
 ├── literature/                # sorgular, tarama özetleri, okuma notları, patent taraması
 └── matlab/, latex/, figures/  # temel model (ek)
 ```
